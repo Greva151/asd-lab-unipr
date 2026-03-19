@@ -155,7 +155,7 @@ Develop a custom sorting algorithm optimized for a specific dataset (`data.csv`)
 
 ## ✍️ Author
 
-- Name: *[insert here]*  
+- Name: *Il Gabibbo*  
 - Degree: Computer Science – University of Parma  
 
 ---
