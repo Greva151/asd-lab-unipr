@@ -123,7 +123,6 @@ int main(int argc, char **argv) {
         ct_read = 0;
 
         /// algoritmo di sorting
-        quick_sort(A, 0, n - 1);
 
         if (details) {
             printf("Output:\n");
