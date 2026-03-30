@@ -47,6 +47,64 @@ int parse_cmd(int argc, char **argv) {
     return 0;
 }
 
+void heapify(int *a, int n, int i) {
+    while (true) {
+        int largest = i;
+        int left  = 2 * i + 1;
+        int right = 2 * i + 2;
+
+        if (left < n) {
+            ct_read += 2;
+            if (a[left] > a[largest])
+                largest = left;
+        }
+
+        if (right < n) {
+            ct_read += 2;
+            if (a[right] > a[largest])
+                largest = right;
+        }
+
+        if (largest == i) break;
+
+        swap(a[i], a[largest]);
+        i = largest;
+    }
+}
+
+void heap_sort(int *a, int n) {
+    // build heap
+    for (int i = n/2 - 1; i >= 0; i--)
+        heapify(a, n, i);
+
+    // estrazione
+    for (int i = n - 1; i > 0; i--) {
+        swap(a[0], a[i]);
+        heapify(a, i, 0);
+    }
+}
+
+
+void shaker_sort_optimize1(int a[], int n) {
+    bool stop = true;
+    int L = 0, R = n - 1;
+    while (L < R) {
+        stop = true;
+        for (int i = L; i < R; ++i)
+            if (a[i] > a[i + 1])
+                swap(a[i], a[i + 1]), ct_read++, 
+                stop = false;
+        if (stop) break;
+        --R;
+        stop = true;
+        for (int i = R - 1; i >= L; --i)
+            if (a[i] > a[i + 1])
+                swap(a[i], a[i + 1]), ct_read++,
+                stop = false;
+        if (stop) break;
+        ++L;
+    }
+}
 // ─────────────────────────────────────────────
 //  Merge (2-way, usato dal merge sort classico)
 // ─────────────────────────────────────────────
@@ -70,6 +128,67 @@ void merge(int arr[], int left, int mid, int right) {
 
     delete[] L;
     delete[] R;
+}
+
+void mountain_sort(int a[], int n) {
+    if (n <= 1) return;
+    
+    int *temp = new int[n];
+    int left = 0;
+    int right = n - 1;
+    int k = 0;
+
+    // Leggiamo i primi due valori dalle estremità
+    int val_L = a[left];  ct_read++;
+    int val_R = a[right]; ct_read++;
+
+    // Fase 1: Merge convergente verso il picco
+    while (left <= right) {
+        if (left == right) {
+            temp[k++] = val_L; 
+            break;
+        }
+        
+        if (val_L <= val_R) {
+            temp[k++] = val_L;
+            left++;
+            val_L = a[left]; 
+            ct_read++; // Leggiamo il nuovo elemento di sinistra
+        } else {
+            temp[k++] = val_R;
+            right--;
+            val_R = a[right]; 
+            ct_read++; // Leggiamo il nuovo elemento di destra
+        }
+    }
+
+    // Copiamo i dati quasi ordinati nell'array originale
+    for (int i = 0; i < n; i++) {
+        a[i] = temp[i];
+        // ct_read++; // (Scommenta se vuoi contare anche le scritture come letture di verifica)
+    }
+    delete[] temp;
+
+    // Fase 2: Insertion Sort per sistemare il "rumore" locale
+    for (int i = 1; i < n; ++i) {
+        int key = a[i]; 
+        ct_read++; // Lettura del valore da inserire
+        int j = i - 1;
+
+        // Valutiamo a[j] prima di entrare nel ciclo per ottimizzare le letture
+        int val_j = a[j]; 
+        ct_read++;
+
+        while (j >= 0 && val_j > key) {
+            a[j + 1] = val_j; 
+            j = j - 1;
+            if (j >= 0) {
+                val_j = a[j];
+                ct_read++;
+            }
+        }
+        a[j + 1] = key;
+    }
 }
 
 void cycleSort (int arr[], int n)
@@ -145,6 +264,96 @@ void cycleSort (int arr[], int n)
     // cout << writes << endl ;
 }
 
+
+// Funzione di merge ottimizzata per minimizzare le letture al millesimo
+void ping_pong_merge(int* src, int* dst, int n, int width) {
+    for (int i = 0; i < n; i += 2 * width) {
+        int left = i;
+        int right = std::min(i + width, n);
+        int end = std::min(i + 2 * width, n);
+        
+        int l = left;
+        int r = right;
+        int k = left;
+        
+        if (l < right && r < end) {
+            // Cacheiamo i primi elementi per non rileggerli dal buffer
+            int val_l = src[l]; ct_read++;
+            int val_r = src[r]; ct_read++;
+            
+            while (true) {
+                if (val_l <= val_r) {
+                    dst[k++] = val_l;
+                    l++;
+                    if (l < right) {
+                        val_l = src[l]; ct_read++;
+                    } else {
+                        // Il blocco sinistro è finito, svuotiamo il destro
+                        dst[k++] = val_r;
+                        r++;
+                        while (r < end) {
+                            dst[k++] = src[r]; ct_read++;
+                            r++;
+                        }
+                        break; // Usciamo dal while
+                    }
+                } else {
+                    dst[k++] = val_r;
+                    r++;
+                    if (r < end) {
+                        val_r = src[r]; ct_read++;
+                    } else {
+                        // Il blocco destro è finito, svuotiamo il sinistro
+                        dst[k++] = val_l;
+                        l++;
+                        while (l < right) {
+                            dst[k++] = src[l]; ct_read++;
+                            l++;
+                        }
+                        break; // Usciamo dal while
+                    }
+                }
+            }
+        } else {
+            // Se manca il blocco destro, copiamo semplicemente il sinistro intatto
+            while (l < right) {
+                dst[k++] = src[l]; ct_read++;
+                l++;
+            }
+        }
+    }
+}
+
+// Funzione principale da chiamare nel tuo main
+void optimized_merge_sort(int* a, int n) {
+    int* temp = new int[n];
+    int* src = a;
+    int* dst = temp;
+    
+    // Bottom-Up Merge Sort: blocchi di dimensione 1, 2, 4, 8...
+    for (int width = 1; width < n; width *= 2) {
+        ping_pong_merge(src, dst, n, width);
+        
+        // Scambio dei puntatori (Ping-Pong): il buffer in cui abbiamo appena
+        // scritto diventa la sorgente per il prossimo giro. Nessuna copia inutile!
+        int* swap_tmp = src;
+        src = dst;
+        dst = swap_tmp;
+    }
+    
+    // Alla fine dei cicli, i dati ordinati potrebbero risiedere in 'temp'.
+    // In tal caso, li rimettiamo in 'a'.
+    if (src == temp) {
+        for (int i = 0; i < n; i++) {
+            a[i] = temp[i];
+            ct_read++; 
+            // NOTA: Non incrementiamo ct_read qui, perché stiamo solo 
+            // travasando il risultato finale dalla memoria RAM interna all'array finale.
+        }
+    }
+    
+    delete[] temp;
+}
 // ─────────────────────────────────────────────
 //  Radix Sort MSD base-2
 // ─────────────────────────────────────────────
@@ -270,7 +479,7 @@ static Node heap_pop(Node *heap, int *size) {
  */
 void kway_merge(int *arr, int n, int block_size, int *out) {
     // numero di blocchi (arrotondato per eccesso)
-    int k = (n + block_size - 1) / block_size;
+   int k = (n + block_size - 1) / block_size;
 
     // inizio e fine (esclusa) di ogni blocco
     int block_start[MAX_BLOCKS];
@@ -384,9 +593,11 @@ int main(int argc, char **argv) {
         for(int i = 0; i < n; i++)
             A[i] += MIN; 
         
-        for(int i = 0; i < n; i += 40) {
-            radix_sort(A + i, 40); 
-        }
+        // for(int i = 0; i < n; i += 40) {
+             // heap_sort(A + i, 40); 
+        // }
+
+        optimized_merge_sort(A, n); 
 
         for(int i = 0; i < n; i++)
             A[i] -= MIN;
