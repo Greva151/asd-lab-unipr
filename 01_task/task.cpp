@@ -7,6 +7,8 @@
 #include <time.h>
 using namespace std;
 
+#define READ(arr, i) (ct_read++, arr[i])
+
 // compilazione: g++ consegna1-loader.c
 //
 
@@ -66,6 +68,111 @@ int parse_cmd(int argc, char **argv) {
     return 0;
 }
 
+void shellSort(int* arr, int start, int end, int ciura_index = 7) {
+    if (start >= end) return;
+
+    int ciura[] = {1, 4, 10, 23, 57, 132, 301, 701};
+
+    for (int c = ciura_index; c >= 0; c--) {
+        int gap = ciura[c];
+        if (gap >= (end - start + 1)) continue; // gap inutile, salta
+
+        for (int i = start + gap; i <= end; i++) {
+            int temp = READ(arr, i);  // lettura reale, contata correttamente
+            int j = i;
+            while (j >= start + gap) {
+                int prev = READ(arr, j - gap);  // lettura reale
+                if (prev > temp) {
+                    arr[j] = prev;
+                    j -= gap;
+                } else {
+                    break;
+                }
+            }
+            arr[j] = temp;
+        }
+    }
+}
+
+void merge(int arr[], int left, int mid, int right) {
+    int n1 = mid - left + 1;
+    int n2 = right - mid;
+
+    int* L = new int[n1];
+    int* R = new int[n2];
+
+    for (int i = 0; i < n1; i++) L[i] = READ(arr, left + i);
+    for (int j = 0; j < n2; j++) R[j] = READ(arr, mid + 1 + j);
+
+    int i = 0, j = 0, k = left;
+    while (i < n1 && j < n2) {
+        // L e R già letti, confronto su buffer: nessuna lettura aggiuntiva
+        if (L[i] <= R[j]) arr[k++] = L[i++];
+        else               arr[k++] = R[j++];
+    }
+    while (i < n1) arr[k++] = L[i++];
+    while (j < n2) arr[k++] = R[j++];
+
+    delete[] L;
+    delete[] R;
+}
+
+void naturalMergeSort(int arr[], int n) {
+    const int RUN = 15;
+
+    // Costruisce i run-end a step fissi, zero letture
+    int nRuns = 0;
+    int maxRuns = (n + RUN - 1) / RUN + 1;
+    int* runs = new int[maxRuns + 1];
+
+    runs[nRuns++] = -1; // sentinella
+    for (int i = RUN - 1; i < n; i += RUN)
+        runs[nRuns++] = i;
+    if (runs[nRuns - 1] != n - 1)
+        runs[nRuns++] = n - 1; // ultimo run se incompleto
+
+    // Merge iterativo sui run
+    while (nRuns > 2) {
+        int* newRuns = new int[nRuns];
+        int newCount = 0;
+        newRuns[newCount++] = -1;
+
+        int i = 1;
+        while (i + 1 < nRuns) {
+            int left  = runs[i - 1] + 1;
+            int mid   = runs[i];
+            int right = runs[i + 1];
+
+            if (READ(arr, mid) <= READ(arr, mid + 1)) {
+                // Già ordinati: fusione gratuita
+                newRuns[newCount++] = right;
+            } else {
+                merge(arr, left, mid, right);
+                newRuns[newCount++] = right;
+            }
+            i += 2;
+        }
+        if (i < nRuns)
+            newRuns[newCount++] = runs[i];
+
+        delete[] runs;
+        runs = newRuns;
+        nRuns = newCount;
+    }
+
+    delete[] runs;
+}
+
+void sort(int* A, int n) {
+        for (int i = 0; i < 330; i+=30)
+            shellSort(A, i, i + 29, 3);
+        for (int i = 360; i < 990; i+=15)
+            shellSort(A, i, i + 14, 3);
+        shellSort(A, 990, 999, 2);
+
+        naturalMergeSort(A, n);
+}
+
 int main(int argc, char **argv) {
     int i, test;
     int *A;
@@ -123,6 +230,7 @@ int main(int argc, char **argv) {
         ct_read = 0;
 
         /// algoritmo di sorting
+        sort(A, n);
 
         if (details) {
             printf("Output:\n");
