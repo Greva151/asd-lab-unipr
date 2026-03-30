@@ -3,21 +3,9 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <time.h>
 using namespace std;
 
 #define READ(arr, i) (ct_read++, arr[i])
-
-// compilazione: g++ consegna1-loader.c
-//
-
-// Il programma carica il file data.csv contenente 100 righe con dati da ordinare in modo crescente
-// ./a.out
-// In output viene mostrato il numero di accessi in read alla memoria per eseguire il sorting di ciascuna riga
-
-// Obiettivo:
-// Creare un algoritmo di sorting che minimizzi la somma del numero di accessi per ogni sorting di ciascuna riga del file
 
 int ct_swap = 0;
 int ct_cmp = 0;
@@ -106,12 +94,23 @@ void merge(int arr[], int left, int mid, int right) {
 
     int i = 0, j = 0, k = left;
     while (i < n1 && j < n2) {
-        // L e R già letti, confronto su buffer: nessuna lettura aggiuntiva
-        if (L[i] <= R[j]) arr[k++] = L[i++];
-        else              arr[k++] = R[j++];
+        if (L[i] <= R[j]) {
+            arr[k++] = L[i++];
+            ct_read++; 
+        } else {
+            arr[k++] = R[j++];
+            ct_read++;
+        }
+        ct_read += 2; 
     }
-    while (i < n1) arr[k++] = L[i++];
-    while (j < n2) arr[k++] = R[j++];
+    while (i < n1) {
+        arr[k++] = L[i++];
+        ct_read++;
+    }
+    while (j < n2) {
+        arr[k++] = R[j++];
+        ct_read++;
+    }
 
     delete[] L;
     delete[] R;
@@ -128,8 +127,9 @@ void naturalMergeSort(int arr[], int n) {
     runs[nRuns++] = -1; // sentinella
     for (int i = RUN - 1; i < n; i += RUN)
         runs[nRuns++] = i;
-    if (runs[nRuns - 1] != n - 1)
+    if (runs[nRuns - 1] != n - 1) 
         runs[nRuns++] = n - 1; // ultimo run se incompleto
+    ct_read++; 
 
     // Merge iterativo sui run
     while (nRuns > 2) {
@@ -142,6 +142,7 @@ void naturalMergeSort(int arr[], int n) {
             int left  = runs[i - 1] + 1;
             int mid   = runs[i];
             int right = runs[i + 1];
+            ct_read += 3; 
 
             if (READ(arr, mid) <= READ(arr, mid + 1)) {
                 // Già ordinati: fusione gratuita
@@ -152,8 +153,10 @@ void naturalMergeSort(int arr[], int n) {
             }
             i += 2;
         }
-        if (i < nRuns)
+        if (i < nRuns) {
             newRuns[newCount++] = runs[i];
+            ct_read++; 
+        }
 
         delete[] runs;
         runs = newRuns;
