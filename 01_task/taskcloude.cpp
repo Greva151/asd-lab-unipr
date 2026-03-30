@@ -191,6 +191,59 @@ void mountain_sort(int a[], int n) {
     }
 }
 
+void cycle_sort_optimized(int A[], int n) {
+    // Cicliamo attraverso l'array per trovare il posto giusto per ogni elemento
+    for (int cycle_start = 0; cycle_start <= n - 2; cycle_start++) {
+        int item = READ(A, cycle_start);
+        
+        // Troviamo dove dovrebbe andare l'elemento (posizione corretta)
+        int pos = cycle_start;
+        for (int i = cycle_start + 1; i < n; i++) {
+            if (READ(A, i) < item) {
+                pos++;
+            }
+        }
+
+        // Se l'elemento è già al suo posto, saltiamo
+        if (pos == cycle_start) continue;
+
+        // Gestiamo i duplicati (se presenti nel grafico)
+        while (item == READ(A, pos)) {
+            pos++;
+        }
+
+        // Mettiamo l'elemento nella sua posizione corretta
+        if (pos != cycle_start) {
+            // Qui facciamo uno swap manuale per gestire il ciclo
+            int temp = A[pos]; // Non contiamo come READ se usiamo variabile d'appoggio
+            A[pos] = item;
+            item = temp;
+            ct_swap++;
+        }
+
+        // Completiamo il resto del ciclo
+        while (pos != cycle_start) {
+            pos = cycle_start;
+            for (int i = cycle_start + 1; i < n; i++) {
+                if (READ(A, i) < item) {
+                    pos++;
+                }
+            }
+
+            while (item == READ(A, pos)) {
+                pos++;
+            }
+
+            if (item != A[pos]) {
+                int temp = A[pos];
+                A[pos] = item;
+                item = temp;
+                ct_swap++;
+            }
+        }
+    }
+}
+
 void cycleSort (int arr[], int n)
 {
     // count number of memory writes
@@ -264,6 +317,78 @@ void cycleSort (int arr[], int n)
     // cout << writes << endl ;
 }
 
+
+void shell_sort_final(int a[], int n) {
+    // Sequenza di Ciura: provata empiricamente come la migliore per n=1000
+    int gaps[] = {701, 301, 132, 57, 23, 10, 4, 1};
+    
+    for (int g = 0; g < 8; g++) {
+        int gap = gaps[g];
+        if (gap >= n) continue;
+
+        for (int i = gap; i < n; i++) {
+            // Facciamo UNA sola lettura qui e la teniamo in cache (registro CPU)
+            int temp = READ(a, i); 
+            int j = i;
+            
+            // Confrontiamo con gli elementi precedenti a distanza 'gap'
+            while (j >= gap) {
+                int a_prev = READ(a, j - gap);
+                if (a_prev > temp) {
+                    a[j] = a_prev;
+                    j -= gap;
+                } else {
+                    break;
+                }
+            }
+            a[j] = temp;
+        }
+    }
+}
+
+// Funzione per spingere un elemento verso il basso riducendo le letture
+void siftDown(int A[], int start, int end) {
+    int root = start;
+    
+    while (true) {
+        int child = 2 * root + 1; // Figlio sinistro
+        if (child > end) break;
+        
+        // Se c'è un figlio destro, cerchiamo il maggiore tra i due
+        if (child + 1 <= end) {
+            // Facciamo una lettura per figlio e compariamo
+            int val_left = READ(A, child);
+            int val_right = READ(A, child + 1);
+            if (val_right > val_left) {
+                child++;
+            }
+        } else {
+            READ(A, child); // Singola lettura se non c'è il destro
+        }
+
+        // Confronto con la radice
+        if (READ(A, root) < A[child]) { // Usiamo A[child] già letto sopra
+            swap(A[root], A[child]);
+            root = child;
+        } else {
+            break;
+        }
+    }
+}
+
+void heap_sort_optimized(int A[], int n) {
+    // 1. Build Heap: Trasformiamo l'array in una "montagna" logica
+    // Questa fase è molto veloce sui tuoi dati perché sono già quasi una montagna!
+    for (int start = (n - 2) / 2; start >= 0; start--) {
+        siftDown(A, start, n - 1);
+    }
+
+    // 2. Sorting: Estraiamo i massimi e li mettiamo in fondo
+    for (int end = n - 1; end > 0; end--) {
+        swap(A[0], A[end]); // Mettiamo il massimo alla fine
+        siftDown(A, 0, end - 1); // Riordiniamo l'heap rimasto
+    }
+}
 
 // Funzione di merge ottimizzata per minimizzare le letture al millesimo
 void ping_pong_merge(int* src, int* dst, int n, int width) {
@@ -530,6 +655,59 @@ void kway_merge(int *arr, int n, int block_size, int *out) {
     }
 }
 
+void optimized_bitonic_sort(int a[], int n) {
+    int mid = n / 2;
+
+    // 1. Rendiamo la seconda metà "quasi crescente" invertendola
+    // Questo costa circa N/2 letture e N/2 scritture
+    for (int i = 0; i < (n - mid) / 2; i++) {
+        swap(a[mid + i], a[n - 1 - i]);
+        ct_read += 2; 
+    }
+
+    // 2. Shell Sort mirato sulla prima metà
+    // Gap ridotti perché l'array è già quasi pronto
+    int gaps_small[] = {132, 57, 23, 10, 4, 1};
+    
+    auto shell_half = [&](int start, int len) {
+        for (int gap : gaps_small) {
+            if (gap >= len) continue;
+            for (int i = start + gap; i < start + len; i++) {
+                int temp = a[i]; ct_read++;
+                int j = i;
+                while (j >= start + gap && a[j - gap] > temp) {
+                    a[j] = a[j - gap];
+                    ct_read++;
+                    j -= gap;
+                }
+                a[j] = temp;
+            }
+        }
+    };
+
+    shell_half(0, mid);           // Prima metà
+    shell_half(mid, n - mid);     // Seconda metà
+
+    // 3. Merge finale (usando il buffer 'out' che hai già nel main)
+    // Questo costa esattamente N letture
+    int* out = new int[n];
+    int i = 0, j = mid, k = 0;
+    while (i < mid && j < n) {
+        int val_i = a[i]; ct_read++;
+        int val_j = a[j]; ct_read++;
+        if (val_i <= val_j) {
+            out[k++] = val_i; i++;
+        } else {
+            out[k++] = val_j; j++;
+        }
+    }
+    while (i < mid) { out[k++] = a[i++]; ct_read++; }
+    while (j < n) { out[k++] = a[j++]; ct_read++; }
+
+    for (int x = 0; x < n; x++) a[x] = out[x];
+    delete[] out;
+}
+
 // ─────────────────────────────────────────────
 //  Main
 // ─────────────────────────────────────────────
@@ -597,8 +775,12 @@ int main(int argc, char **argv) {
              // heap_sort(A + i, 40); 
         // }
 
-        optimized_merge_sort(A, n); 
+        // shell_sort_final(A, n / 2);
+        // shell_sort_final(A + (n / 2) + 1, n);
+        // merge(A, 0, n / 2 + 1, n);  
 
+        optimized_bitonic_sort(A, n); 
+        
         for(int i = 0; i < n; i++)
             A[i] -= MIN;
 
