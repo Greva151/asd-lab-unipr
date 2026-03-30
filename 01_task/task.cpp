@@ -108,7 +108,7 @@ void merge(int arr[], int left, int mid, int right) {
     while (i < n1 && j < n2) {
         // L e R già letti, confronto su buffer: nessuna lettura aggiuntiva
         if (L[i] <= R[j]) arr[k++] = L[i++];
-        else               arr[k++] = R[j++];
+        else              arr[k++] = R[j++];
     }
     while (i < n1) arr[k++] = L[i++];
     while (j < n2) arr[k++] = R[j++];
