@@ -3,21 +3,9 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <time.h>
 using namespace std;
 
 #define READ(arr, i) (ct_read++, arr[i])
-
-// compilazione: g++ consegna1-loader.c
-//
-
-// Il programma carica il file data.csv contenente 100 righe con dati da ordinare in modo crescente
-// ./a.out
-// In output viene mostrato il numero di accessi in read alla memoria per eseguire il sorting di ciascuna riga
-
-// Obiettivo:
-// Creare un algoritmo di sorting che minimizzi la somma del numero di accessi per ogni sorting di ciascuna riga del file
 
 int ct_swap = 0;
 int ct_cmp = 0;
@@ -28,7 +16,7 @@ int ntests = 100;
 int ndiv = 1;
 int details = 0;
 int graph = 0;
-
+int MIN = 0;  
 int n = 0; /// dimensione dell'array
 
 void print_array(int *A, int dim) {
@@ -42,13 +30,10 @@ void swap(int &a, int &b) {
     int tmp = a;
     a = b;
     b = tmp;
-    /// aggiorno contatore globale di swap
     ct_swap++;
 }
 
 int parse_cmd(int argc, char **argv) {
-
-    /// parsing argomento
     max_dim = 1000;
 
     for (int i = 1; i < argc; i++) {
@@ -66,32 +51,6 @@ int parse_cmd(int argc, char **argv) {
     }
 
     return 0;
-}
-
-void shellSort(int* arr, int start, int end, int ciura_index = 7) {
-    if (start >= end) return;
-
-    int ciura[] = {1, 4, 10, 23, 57, 132, 301, 701};
-
-    for (int c = ciura_index; c >= 0; c--) {
-        int gap = ciura[c];
-        if (gap >= (end - start + 1)) continue; // gap inutile, salta
-
-        for (int i = start + gap; i <= end; i++) {
-            int temp = READ(arr, i);  // lettura reale, contata correttamente
-            int j = i;
-            while (j >= start + gap) {
-                int prev = READ(arr, j - gap);  // lettura reale
-                if (prev > temp) {
-                    arr[j] = prev;
-                    j -= gap;
-                } else {
-                    break;
-                }
-            }
-            arr[j] = temp;
-        }
-    }
 }
 
 void merge(int arr[], int left, int mid, int right) {
@@ -117,71 +76,82 @@ void merge(int arr[], int left, int mid, int right) {
     delete[] R;
 }
 
-void naturalMergeSort(int arr[], int n) {
-    const int RUN = 15;
-
-    // Costruisce i run-end a step fissi, zero letture
-    int nRuns = 0;
-    int maxRuns = (n + RUN - 1) / RUN + 1;
-    int* runs = new int[maxRuns + 1];
-
-    runs[nRuns++] = -1; // sentinella
-    for (int i = RUN - 1; i < n; i += RUN)
-        runs[nRuns++] = i;
-    if (runs[nRuns - 1] != n - 1)
-        runs[nRuns++] = n - 1; // ultimo run se incompleto
-
-    // Merge iterativo sui run
-    while (nRuns > 2) {
-        int* newRuns = new int[nRuns];
-        int newCount = 0;
-        newRuns[newCount++] = -1;
-
-        int i = 1;
-        while (i + 1 < nRuns) {
-            int left  = runs[i - 1] + 1;
-            int mid   = runs[i];
-            int right = runs[i + 1];
-
-            if (READ(arr, mid) <= READ(arr, mid + 1)) {
-                // Già ordinati: fusione gratuita
-                newRuns[newCount++] = right;
-            } else {
-                merge(arr, left, mid, right);
-                newRuns[newCount++] = right;
-            }
-            i += 2;
+void radix_sort_DnC(int a[], int level, int l, int r) {
+    if (l == r || level < 0) return;
+    int left = l, right = r;
+    while (left <= right) {
+        while (!(a[left] >> level & 1)) {
+            ++left;
+            ct_read++; 
         }
-        if (i < nRuns)
-            newRuns[newCount++] = runs[i];
-
-        delete[] runs;
-        runs = newRuns;
-        nRuns = newCount;
+        ct_read++; 
+        while (a[right] >> level & 1) {
+            --right;
+            ct_read++; 
+        }
+        if (left <= right) {
+            swap(a[left], a[right]);
+            ct_read += 2; 
+            ++left;
+            --right;
+        }
     }
-
-    delete[] runs;
+    if (left < r)
+        radix_sort_DnC(a, level - 1, left, r);
+    if (l < right)
+        radix_sort_DnC(a, level - 1, l, right);
 }
 
-void sort(int* A, int n) {
-        for (int i = 0; i < 330; i+=30)
-            shellSort(A, i, i + 29, 3);
-        for (int i = 360; i < 990; i+=15)
-            shellSort(A, i, i + 14, 3);
-        shellSort(A, 990, 999, 2);
+/**
+ * Radix Sort (MSD, Base 2)
+ * Average complexity: O(nlogk)
+ * Best Case: O(nlogk)
+ * Worst Case: O(nlogk)
+ * Space: O(logk)
+ * Not Stable (Can make it Stable)
+ */ 
+void radix_sort(int a[], int n) {
+    int level = 0;
+    while ((1 << level) < n) ++level;
+    radix_sort_DnC(a, level, 0, n - 1);
+}
 
-        naturalMergeSort(A, n);
+int gaps[] = {1750, 701, 301, 132, 57, 23, 10, 4, 1};
+
+/**
+ * Shell Sort Optimize
+ * gaps: {1750, 701, 301, 132, 57, 23, 10, 4, 1}
+ * Ciura, 2001
+ * Average complexity: unknown
+ * Best Case: O(n)
+ * Worst Case: unknown
+ * Space: O(1)
+ * Not Stable
+ */ 
+void shell_sort(int a[], int n) {
+    for (int gap : gaps) {
+        ct_read++; 
+        for (int i = gap; i < n; ++i) {
+            int cur = a[i];
+            ct_read++; 
+            int j = i;
+            for (; j >= gap && a[j - gap] > cur; j-= gap) {
+                a[j] = a[j - gap];
+                ct_read += 2; 
+            }
+            ct_read++; 
+            a[j] = cur;
+        }
+    }
 }
 
 int main(int argc, char **argv) {
     int i, test;
     int *A;
-    int *B; /// buffer per visualizzazione algoritmo
 
     if (parse_cmd(argc, argv))
         return 1;
 
-    /// allocazione array
     A = new int[max_dim];
 
     n = max_dim;
@@ -217,6 +187,10 @@ int main(int argc, char **argv) {
         for (i = 0; i < n; i++) {
             char comma;
             input_data >> A[i];
+
+            if(A[i] < MIN)
+                MIN = A[i]; 
+            
             input_data >> comma;
         }
 
@@ -229,10 +203,11 @@ int main(int argc, char **argv) {
         ct_cmp = 0;
         ct_read = 0;
 
-        /// algoritmo di sorting
-        sort(A, n);
+        
+        for(int i = 0; i < n / 2; i += 30)            
+            shell_sort(A + i, 30);  
 
-        if (details) {
+         if (details) {
             printf("Output:\n");
             print_array(A, n);
         }
