@@ -33,14 +33,6 @@ void print_array(int *A, int dim) {
     printf("\n");
 }
 
-void swap(int &a, int &b) {
-    int tmp = a;
-    a = b;
-    b = tmp;
-    /// aggiorno contatore globale di swap
-    ct_swap++;
-}
-
 int parse_cmd(int argc, char **argv) {
     max_dim = 1000;
 
