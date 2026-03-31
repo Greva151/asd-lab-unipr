@@ -17,6 +17,15 @@ int graph = 0;
 
 int n = 0; /// dimensione dell'array
 
+bool is_ordered(int *A, int dim) {
+    for(int i = 0; i < dim - 1; i++)
+        if(A[i] > A[i + 1]) {
+            cout << "Error: " << A[i] << " > " << A[i + 1] << endl; 
+            return false;
+        }
+    return true; 
+}
+
 void print_array(int *A, int dim) {
     for (int j = 0; j < dim; j++) {
         printf("%d ", A[j]);
@@ -52,7 +61,7 @@ int parse_cmd(int argc, char **argv) {
     return 0;
 }
 
-void absolute_best_bitonic_sort(int a[], int n) {
+void bitonic_sort(int a[], int n) {
     int mid = n / 2;
 
     int gaps_micro_left[]  = {5, 1};
@@ -98,38 +107,9 @@ void absolute_best_bitonic_sort(int a[], int n) {
         }
     };
 
-    // Controllo leggero della prima metà:
-    // campioniamo ogni 16 posizioni per capire se è già non-decrescente
-    bool left_almost_sorted = true;
-    for (int i = 30; i < mid; i += 30) {
-        int prev = a[i - 1]; ct_read++;
-        int curr = a[i];     ct_read++;
-        if (curr < prev) {
-            left_almost_sorted = false;
-            break;
-        }
-    }
-
-    // Facoltativo: controllo anche gli scalini locali più vicini
-    if (left_almost_sorted) {
-        for (int i = 1; i < mid; i += 64) {
-            int prev = a[i - 1]; ct_read++;
-            int curr = a[i];     ct_read++;
-            if (curr < prev) {
-                left_almost_sorted = false;
-                break;
-            }
-        }
-    }
-
-    // if (!left_almost_sorted) {
-    //     shell_asc(0, mid);
-    // }
-
-    // La seconda metà la ordiniamo comunque
+    shell_asc(0, mid);
     shell_desc(mid, n - mid);
 
-    // Merge bi-direzionale
     int* out = new int[n];
     int i = 0;
     int j = n - 1;
@@ -182,107 +162,6 @@ void absolute_best_bitonic_sort(int a[], int n) {
     delete[] out;
 }
 
-void absolute_best_bitonic_sorti_old(int a[], int n) {
-    int mid = n / 2;
-
-    // 1. NIENTE INVERSIONE. Risparmiamo 500 letture nette.
-    
-    // 2. SHELL SORT CON MICRO-GAP
-    // Usiamo solo gap piccoli adatti al "rumore" locale del tuo grafico
-    // [701, 301, 132, 57, 23, 10, 4, 1];
-    int gaps_micro_left[] = {5, 1};
-    int gaps_micro_right[] = {9, 4, 1};  
-    
-    // Funzione per la prima metà: ordina in modo CRESCENTE
-    auto shell_asc = [&](int start, int len) {
-        for (int gap : gaps_micro_left) {
-            if (gap >= len) continue;
-            for (int i = start + gap; i < start + len; ++i) {
-                int temp = a[i]; ct_read++;
-                int j = i;
-
-                while (j >= start + gap) {
-                    int prev_val = a[j - gap]; ct_read++;
-                    if (prev_val <= temp) break;   // oppure >= nel caso desc
-                    a[j] = prev_val;
-                    j -= gap;
-                }
-                a[j] = temp;
-            }
-        }
-    };
-
-    // Funzione per la seconda metà: ordina in modo DECRESCENTE
-    auto shell_desc = [&](int start, int len) {
-        for (int gap : gaps_micro_right) {
-            if (gap >= len) continue;
-            for (int i = start + gap; i < start + len; i++) {
-                int temp = a[i]; ct_read++;
-                int j = i;
-                if (j >= start + gap) {
-                    int prev_val = a[j - gap]; ct_read++;
-                    // ATTENZIONE: Qui usiamo '<' per ordinare al contrario!
-                    while (j >= start + gap && prev_val < temp) {
-                        a[j] = prev_val;
-                        j -= gap;
-                        if (j >= start + gap) {
-                            prev_val = a[j - gap]; ct_read++;
-                        }
-                    }
-                }
-                a[j] = temp;
-            }
-        }
-    };
-
-    shell_asc(0, mid);           // Ordina 0 -> 499 (crescente)
-    shell_desc(mid, n - mid);    // Ordina 500 -> 999 (decrescente)
-
-    // 3. MERGE BI-DIREZIONALE
-    int* out = new int[n];
-    int i = 0;          // Parte dall'inizio (valori piccoli)
-    int j = n - 1;      // Parte DALLA FINE (valori piccoli della parte decrescente)
-    int k = 0;
-    
-    if (i < mid && j >= mid) {
-        int val_i = a[i]; ct_read++;
-        int val_j = a[j]; ct_read++;
-        
-        while (true) {
-            if (val_i <= val_j) {
-                out[k++] = val_i; 
-                i++;
-                if (i < mid) {
-                    val_i = a[i]; ct_read++; 
-                } else {
-                    out[k++] = val_j; j--; // j torna indietro!
-                    break;
-                }
-            } else {
-                out[k++] = val_j; 
-                j--; // j torna indietro!
-                if (j >= mid) {
-                    val_j = a[j]; ct_read++; 
-                } else {
-                    out[k++] = val_i; i++;
-                    break;
-                }
-            }
-        }
-    }
-    
-    // Svuotiamo le code rimanenti
-    while (i < mid) { out[k++] = a[i++]; ct_read++; }
-    while (j >= mid) { out[k++] = a[j--]; ct_read++; } // j torna indietro!
-
-    // 4. RICOPPIA FINALE
-    for (int x = 0; x < n; x++) { 
-        a[x] = out[x];
-        ct_read++; 
-   }
-    
-    delete[] out;
-}
 
 int main(int argc, char **argv) {
     int i, test;
@@ -321,12 +200,14 @@ int main(int argc, char **argv) {
         ct_read = 0;
 
         // Algo di sorting
-        absolute_best_bitonic_sort(A, n); 
+        bitonic_sort(A, n); 
 
         if (details) {
             printf("Output:\n");
             print_array(A, n);
         }
+
+        is_ordered(A, n); 
 
         /// statistiche
         read_avg += ct_read;
