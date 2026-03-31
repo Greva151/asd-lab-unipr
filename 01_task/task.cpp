@@ -5,8 +5,6 @@
 #include <stdlib.h>
 using namespace std;
 
-#define READ(arr, i) (ct_read++, arr[i])
-
 int ct_swap = 0;
 int ct_cmp = 0;
 int ct_read = 0;
@@ -16,7 +14,7 @@ int ntests = 100;
 int ndiv = 1;
 int details = 0;
 int graph = 0;
-int MIN = 0;  
+
 int n = 0; /// dimensione dell'array
 
 void print_array(int *A, int dim) {
@@ -30,10 +28,13 @@ void swap(int &a, int &b) {
     int tmp = a;
     a = b;
     b = tmp;
+    /// aggiorno contatore globale di swap
     ct_swap++;
 }
 
 int parse_cmd(int argc, char **argv) {
+
+    /// parsing argomento
     max_dim = 1000;
 
     for (int i = 1; i < argc; i++) {
@@ -53,125 +54,118 @@ int parse_cmd(int argc, char **argv) {
     return 0;
 }
 
-void merge(int arr[], int left, int mid, int right) {
-    int n1 = mid - left + 1;
-    int n2 = right - mid;
+void absolute_best_bitonic_sort(int a[], int n) {
+    int mid = n / 2;
 
-    int* L = new int[n1];
-    int* R = new int[n2];
+    // 1. NIENTE INVERSIONE. Risparmiamo 500 letture nette.
+    
+    // 2. SHELL SORT CON MICRO-GAP
+    // Usiamo solo gap piccoli adatti al "rumore" locale del tuo grafico
+    // [701, 301, 132, 57, 23, 10, 4, 1];
+    int gaps_micro_left[] = {5, 1};
+    int gaps_micro_right[] = {9, 4, 1};  
+    
+    // Funzione per la prima metà: ordina in modo CRESCENTE
+    auto shell_asc = [&](int start, int len) {
+        for (int gap : gaps_micro_left) {
+            if (gap >= len) continue;
+            for (int i = start + gap; i < start + len; ++i) {
+                int temp = a[i]; ct_read++;
+                int j = i;
 
-    for (int i = 0; i < n1; i++) L[i] = READ(arr, left + i);
-    for (int j = 0; j < n2; j++) R[j] = READ(arr, mid + 1 + j);
-
-    int i = 0, j = 0, k = left;
-    while (i < n1 && j < n2) {
-        // L e R già letti, confronto su buffer: nessuna lettura aggiuntiva
-        if (L[i] <= R[j]) arr[k++] = L[i++];
-        else              arr[k++] = R[j++];
-    }
-    while (i < n1) arr[k++] = L[i++];
-    while (j < n2) arr[k++] = R[j++];
-
-    delete[] L;
-    delete[] R;
-}
-
-void radix_sort_DnC(int a[], int level, int l, int r) {
-    if (l == r || level < 0) return;
-    int left = l, right = r;
-    while (left <= right) {
-        while (!(a[left] >> level & 1)) {
-            ++left;
-            ct_read++; 
-        }
-        ct_read++; 
-        while (a[right] >> level & 1) {
-            --right;
-            ct_read++; 
-        }
-        if (left <= right) {
-            swap(a[left], a[right]);
-            ct_read += 2; 
-            ++left;
-            --right;
-        }
-    }
-    if (left < r)
-        radix_sort_DnC(a, level - 1, left, r);
-    if (l < right)
-        radix_sort_DnC(a, level - 1, l, right);
-}
-
-/**
- * Radix Sort (MSD, Base 2)
- * Average complexity: O(nlogk)
- * Best Case: O(nlogk)
- * Worst Case: O(nlogk)
- * Space: O(logk)
- * Not Stable (Can make it Stable)
- */ 
-void radix_sort(int a[], int n) {
-    int level = 0;
-    while ((1 << level) < n) ++level;
-    radix_sort_DnC(a, level, 0, n - 1);
-}
-
-int gaps[] = {1750, 701, 301, 132, 57, 23, 10, 4, 1};
-
-/**
- * Shell Sort Optimize
- * gaps: {1750, 701, 301, 132, 57, 23, 10, 4, 1}
- * Ciura, 2001
- * Average complexity: unknown
- * Best Case: O(n)
- * Worst Case: unknown
- * Space: O(1)
- * Not Stable
- */ 
-void shell_sort(int a[], int n) {
-    for (int gap : gaps) {
-        ct_read++; 
-        for (int i = gap; i < n; ++i) {
-            int cur = a[i];
-            ct_read++; 
-            int j = i;
-            for (; j >= gap && a[j - gap] > cur; j-= gap) {
-                a[j] = a[j - gap];
-                ct_read += 2; 
+                while (j >= start + gap) {
+                    int prev_val = a[j - gap]; ct_read++;
+                    if (prev_val <= temp) break;   // oppure >= nel caso desc
+                    a[j] = prev_val;
+                    j -= gap;
+                }
+                a[j] = temp;
             }
-            ct_read++; 
-            a[j] = cur;
+        }
+    };
+
+    // Funzione per la seconda metà: ordina in modo DECRESCENTE
+    auto shell_desc = [&](int start, int len) {
+        for (int gap : gaps_micro_right) {
+            if (gap >= len) continue;
+            for (int i = start + gap; i < start + len; i++) {
+                int temp = a[i]; ct_read++;
+                int j = i;
+                if (j >= start + gap) {
+                    int prev_val = a[j - gap]; ct_read++;
+                    // ATTENZIONE: Qui usiamo '<' per ordinare al contrario!
+                    while (j >= start + gap && prev_val < temp) {
+                        a[j] = prev_val;
+                        j -= gap;
+                        if (j >= start + gap) {
+                            prev_val = a[j - gap]; ct_read++;
+                        }
+                    }
+                }
+                a[j] = temp;
+            }
+        }
+    };
+
+    shell_asc(0, mid);           // Ordina 0 -> 499 (crescente)
+    shell_desc(mid, n - mid);    // Ordina 500 -> 999 (decrescente)
+
+    // 3. MERGE BI-DIREZIONALE
+    int* out = new int[n];
+    int i = 0;          // Parte dall'inizio (valori piccoli)
+    int j = n - 1;      // Parte DALLA FINE (valori piccoli della parte decrescente)
+    int k = 0;
+    
+    if (i < mid && j >= mid) {
+        int val_i = a[i]; ct_read++;
+        int val_j = a[j]; ct_read++;
+        
+        while (true) {
+            if (val_i <= val_j) {
+                out[k++] = val_i; 
+                i++;
+                if (i < mid) {
+                    val_i = a[i]; ct_read++; 
+                } else {
+                    out[k++] = val_j; j--; // j torna indietro!
+                    break;
+                }
+            } else {
+                out[k++] = val_j; 
+                j--; // j torna indietro!
+                if (j >= mid) {
+                    val_j = a[j]; ct_read++; 
+                } else {
+                    out[k++] = val_i; i++;
+                    break;
+                }
+            }
         }
     }
+    
+    // Svuotiamo le code rimanenti
+    while (i < mid) { out[k++] = a[i++]; ct_read++; }
+    while (j >= mid) { out[k++] = a[j--]; ct_read++; } // j torna indietro!
+
+    // 4. RICOPPIA FINALE
+    for (int x = 0; x < n; x++) { 
+        a[x] = out[x];
+        ct_read++; 
+   }
+    
+    delete[] out;
 }
 
 int main(int argc, char **argv) {
     int i, test;
     int *A;
-
+        
     if (parse_cmd(argc, argv))
         return 1;
 
     A = new int[max_dim];
 
     n = max_dim;
-
-    // //creazione file input: NON USARE PIU' --> il file data.csv ufficiale è stato allegato, per permettere confronti equivalenti
-    // srand((unsigned)time(NULL));
-    //  FILE *f = fopen("data.csv", "w+");
-    //  int size=100;
-    //  for (int j = 0; j < size; j++) {
-    //      for (int i = 0; i < n; i++) {
-    //          int v = 0;             
-    //         //  v=(int)(100000*exp(-(0.0+i-n/2)*(0.0+i-n/2)/n/n*64));
-    //         //  v=(int)(5000*(1+sin(3.1415*(i/(n/2.0)))));
-    //          v=(int)(10000*sin(3.1415*(((int)(i/30))*30/(n+0.0))));
-    //          v+=(rand()%2*2-1)*rand()%(3+(int)(2*n*pow(((i+0.0)/n),2)));
-    //          fprintf(f, "%d,", v);
-    //      }
-    //      fprintf(f, "\n");
-    //  }
-    //  fclose(f);
 
     ifstream input_data;
     input_data.open("data.csv");
@@ -180,17 +174,12 @@ int main(int argc, char **argv) {
     int read_max = -1;
     long read_avg = 0;
 
-    //// lancio ntests volte per coprire diversi casi di input random
+    
     for (test = 0; test < ntests; test++) {
-
-        /// inizializzazione array: numeri random con range dimensione array
+        
         for (i = 0; i < n; i++) {
             char comma;
             input_data >> A[i];
-
-            if(A[i] < MIN)
-                MIN = A[i]; 
-            
             input_data >> comma;
         }
 
@@ -203,11 +192,10 @@ int main(int argc, char **argv) {
         ct_cmp = 0;
         ct_read = 0;
 
-        
-        for(int i = 0; i < n / 2; i += 30)            
-            shell_sort(A + i, 30);  
+        // Algo di sorting
+        absolute_best_bitonic_sort(A, n); 
 
-         if (details) {
+        if (details) {
             printf("Output:\n");
             print_array(A, n);
         }
