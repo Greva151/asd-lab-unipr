@@ -33,8 +33,6 @@ void swap(int &a, int &b) {
 }
 
 int parse_cmd(int argc, char **argv) {
-
-    /// parsing argomento
     max_dim = 1000;
 
     for (int i = 1; i < argc; i++) {
@@ -55,6 +53,136 @@ int parse_cmd(int argc, char **argv) {
 }
 
 void absolute_best_bitonic_sort(int a[], int n) {
+    int mid = n / 2;
+
+    int gaps_micro_left[]  = {5, 1};
+    int gaps_micro_right[] = {9, 4, 1};
+
+    auto shell_asc = [&](int start, int len) {
+        for (int gap : gaps_micro_left) {
+            if (gap >= len) continue;
+            for (int i = start + gap; i < start + len; ++i) {
+                int temp = a[i]; 
+                ct_read++;
+                int j = i;
+
+                while (j >= start + gap) {
+                    int prev_val = a[j - gap]; 
+                    ct_read++;
+                    if (prev_val <= temp) break;
+                    a[j] = prev_val;
+                    j -= gap;
+                }
+                a[j] = temp;
+            }
+        }
+    };
+
+    auto shell_desc = [&](int start, int len) {
+        for (int gap : gaps_micro_right) {
+            if (gap >= len) continue;
+            for (int i = start + gap; i < start + len; ++i) {
+                int temp = a[i]; 
+                ct_read++;
+                int j = i;
+
+                while (j >= start + gap) {
+                    int prev_val = a[j - gap]; 
+                    ct_read++;
+                    if (prev_val >= temp) break;
+                    a[j] = prev_val;
+                    j -= gap;
+                }
+                a[j] = temp;
+            }
+        }
+    };
+
+    // Controllo leggero della prima metà:
+    // campioniamo ogni 16 posizioni per capire se è già non-decrescente
+    bool left_almost_sorted = true;
+    for (int i = 30; i < mid; i += 30) {
+        int prev = a[i - 1]; ct_read++;
+        int curr = a[i];     ct_read++;
+        if (curr < prev) {
+            left_almost_sorted = false;
+            break;
+        }
+    }
+
+    // Facoltativo: controllo anche gli scalini locali più vicini
+    if (left_almost_sorted) {
+        for (int i = 1; i < mid; i += 64) {
+            int prev = a[i - 1]; ct_read++;
+            int curr = a[i];     ct_read++;
+            if (curr < prev) {
+                left_almost_sorted = false;
+                break;
+            }
+        }
+    }
+
+    // if (!left_almost_sorted) {
+    //     shell_asc(0, mid);
+    // }
+
+    // La seconda metà la ordiniamo comunque
+    shell_desc(mid, n - mid);
+
+    // Merge bi-direzionale
+    int* out = new int[n];
+    int i = 0;
+    int j = n - 1;
+    int k = 0;
+
+    if (i < mid && j >= mid) {
+        int val_i = a[i]; ct_read++;
+        int val_j = a[j]; ct_read++;
+
+        while (true) {
+            if (val_i <= val_j) {
+                out[k++] = val_i;
+                i++;
+                if (i < mid) {
+                    val_i = a[i]; ct_read++;
+                } else {
+                    out[k++] = val_j;
+                    j--;
+                    break;
+                }
+            } else {
+                out[k++] = val_j;
+                j--;
+                if (j >= mid) {
+                    val_j = a[j]; ct_read++;
+                } else {
+                    out[k++] = val_i;
+                    i++;
+                    break;
+                }
+            }
+        }
+    }
+
+    while (i < mid) {
+        out[k++] = a[i++];
+        ct_read++;
+    }
+
+    while (j >= mid) {
+        out[k++] = a[j--];
+        ct_read++;
+    }
+
+    for (int x = 0; x < n; x++) {
+        a[x] = out[x];
+        ct_read++;   // tienilo solo se vuoi contare anche letture da out
+    }
+
+    delete[] out;
+}
+
+void absolute_best_bitonic_sorti_old(int a[], int n) {
     int mid = n / 2;
 
     // 1. NIENTE INVERSIONE. Risparmiamo 500 letture nette.
