@@ -1,4 +1,3 @@
-````markdown
 # Bitonic-like Adaptive Sorting with Read Minimization
 
 ## 📌 Descrizione
