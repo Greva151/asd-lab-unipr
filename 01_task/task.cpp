@@ -5,8 +5,6 @@
 #include <stdlib.h>
 using namespace std;
 
-#define READ(arr, i) (ct_read++, arr[i])
-
 int ct_swap = 0;
 int ct_cmp = 0;
 int ct_read = 0;
@@ -18,6 +16,15 @@ int details = 0;
 int graph = 0;
 
 int n = 0; /// dimensione dell'array
+
+bool is_ordered(int *A, int dim) {
+    for(int i = 0; i < dim - 1; i++)
+        if(A[i] > A[i + 1]) {
+            cout << "Error: " << A[i] << " > " << A[i + 1] << endl; 
+            return false;
+        }
+    return true; 
+}
 
 void print_array(int *A, int dim) {
     for (int j = 0; j < dim; j++) {
@@ -35,8 +42,6 @@ void swap(int &a, int &b) {
 }
 
 int parse_cmd(int argc, char **argv) {
-
-    /// parsing argomento
     max_dim = 1000;
 
     for (int i = 1; i < argc; i++) {
@@ -56,155 +61,118 @@ int parse_cmd(int argc, char **argv) {
     return 0;
 }
 
-void shellSort(int* arr, int start, int end, int ciura_index = 7) {
-    if (start >= end) return;
+void bitonic_sort(int a[], int n) {
+    int mid = n / 2;
 
-    int ciura[] = {1, 4, 10, 23, 57, 132, 301, 701};
+    int gaps_micro_left[]  = {5, 1};
+    int gaps_micro_right[] = {9, 4, 1};
 
-    for (int c = ciura_index; c >= 0; c--) {
-        int gap = ciura[c];
-        if (gap >= (end - start + 1)) continue; // gap inutile, salta
+    auto shell_asc = [&](int start, int len) {
+        for (int gap : gaps_micro_left) {
+            if (gap >= len) continue;
+            for (int i = start + gap; i < start + len; ++i) {
+                int temp = a[i]; 
+                ct_read++;
+                int j = i;
 
-        for (int i = start + gap; i <= end; i++) {
-            int temp = READ(arr, i);  // lettura reale, contata correttamente
-            int j = i;
-            while (j >= start + gap) {
-                int prev = READ(arr, j - gap);  // lettura reale
-                if (prev > temp) {
-                    arr[j] = prev;
+                while (j >= start + gap) {
+                    int prev_val = a[j - gap]; 
+                    ct_read++;
+                    if (prev_val <= temp) break;
+                    a[j] = prev_val;
                     j -= gap;
+                }
+                a[j] = temp;
+            }
+        }
+    };
+
+    auto shell_desc = [&](int start, int len) {
+        for (int gap : gaps_micro_right) {
+            if (gap >= len) continue;
+            for (int i = start + gap; i < start + len; ++i) {
+                int temp = a[i]; 
+                ct_read++;
+                int j = i;
+
+                while (j >= start + gap) {
+                    int prev_val = a[j - gap]; 
+                    ct_read++;
+                    if (prev_val >= temp) break;
+                    a[j] = prev_val;
+                    j -= gap;
+                }
+                a[j] = temp;
+            }
+        }
+    };
+
+    shell_asc(0, mid);
+    shell_desc(mid, n - mid);
+
+    int* out = new int[n];
+    int i = 0;
+    int j = n - 1;
+    int k = 0;
+
+    if (i < mid && j >= mid) {
+        int val_i = a[i]; ct_read++;
+        int val_j = a[j]; ct_read++;
+
+        while (true) {
+            if (val_i <= val_j) {
+                out[k++] = val_i;
+                i++;
+                if (i < mid) {
+                    val_i = a[i]; ct_read++;
                 } else {
+                    out[k++] = val_j;
+                    j--;
+                    break;
+                }
+            } else {
+                out[k++] = val_j;
+                j--;
+                if (j >= mid) {
+                    val_j = a[j]; ct_read++;
+                } else {
+                    out[k++] = val_i;
+                    i++;
                     break;
                 }
             }
-            arr[j] = temp;
         }
     }
-}
 
-void merge(int arr[], int left, int mid, int right) {
-    int n1 = mid - left + 1;
-    int n2 = right - mid;
-
-    int* L = new int[n1];
-    int* R = new int[n2];
-
-    for (int i = 0; i < n1; i++) L[i] = READ(arr, left + i);
-    for (int j = 0; j < n2; j++) R[j] = READ(arr, mid + 1 + j);
-
-    int i = 0, j = 0, k = left;
-    while (i < n1 && j < n2) {
-        if (L[i] <= R[j]) {
-            arr[k++] = L[i++];
-            ct_read++; 
-        } else {
-            arr[k++] = R[j++];
-            ct_read++;
-        }
-        ct_read += 2; 
-    }
-    while (i < n1) {
-        arr[k++] = L[i++];
-        ct_read++;
-    }
-    while (j < n2) {
-        arr[k++] = R[j++];
+    while (i < mid) {
+        out[k++] = a[i++];
         ct_read++;
     }
 
-    delete[] L;
-    delete[] R;
-}
-
-void naturalMergeSort(int arr[], int n) {
-    const int RUN = 15;
-
-    // Costruisce i run-end a step fissi, zero letture
-    int nRuns = 0;
-    int maxRuns = (n + RUN - 1) / RUN + 1;
-    int* runs = new int[maxRuns + 1];
-
-    runs[nRuns++] = -1; // sentinella
-    for (int i = RUN - 1; i < n; i += RUN)
-        runs[nRuns++] = i;
-    if (runs[nRuns - 1] != n - 1) 
-        runs[nRuns++] = n - 1; // ultimo run se incompleto
-    ct_read++; 
-
-    // Merge iterativo sui run
-    while (nRuns > 2) {
-        int* newRuns = new int[nRuns];
-        int newCount = 0;
-        newRuns[newCount++] = -1;
-
-        int i = 1;
-        while (i + 1 < nRuns) {
-            int left  = runs[i - 1] + 1;
-            int mid   = runs[i];
-            int right = runs[i + 1];
-            ct_read += 3; 
-
-            if (READ(arr, mid) <= READ(arr, mid + 1)) {
-                // Già ordinati: fusione gratuita
-                newRuns[newCount++] = right;
-            } else {
-                merge(arr, left, mid, right);
-                newRuns[newCount++] = right;
-            }
-            i += 2;
-        }
-        if (i < nRuns) {
-            newRuns[newCount++] = runs[i];
-            ct_read++; 
-        }
-
-        delete[] runs;
-        runs = newRuns;
-        nRuns = newCount;
+    while (j >= mid) {
+        out[k++] = a[j--];
+        ct_read++;
     }
 
-    delete[] runs;
+    for (int x = 0; x < n; x++) {
+        a[x] = out[x];
+        ct_read++;   // tienilo solo se vuoi contare anche letture da out
+    }
+
+    delete[] out;
 }
 
-void sort(int* A, int n) {
-        for (int i = 0; i < 330; i+=30)
-            shellSort(A, i, i + 29, 3);
-        for (int i = 360; i < 990; i+=15)
-            shellSort(A, i, i + 14, 3);
-        shellSort(A, 990, 999, 2);
-
-        naturalMergeSort(A, n);
-}
 
 int main(int argc, char **argv) {
     int i, test;
     int *A;
-    int *B; /// buffer per visualizzazione algoritmo
-
+        
     if (parse_cmd(argc, argv))
         return 1;
 
-    /// allocazione array
     A = new int[max_dim];
 
     n = max_dim;
-
-    // //creazione file input: NON USARE PIU' --> il file data.csv ufficiale è stato allegato, per permettere confronti equivalenti
-    // srand((unsigned)time(NULL));
-    //  FILE *f = fopen("data.csv", "w+");
-    //  int size=100;
-    //  for (int j = 0; j < size; j++) {
-    //      for (int i = 0; i < n; i++) {
-    //          int v = 0;             
-    //         //  v=(int)(100000*exp(-(0.0+i-n/2)*(0.0+i-n/2)/n/n*64));
-    //         //  v=(int)(5000*(1+sin(3.1415*(i/(n/2.0)))));
-    //          v=(int)(10000*sin(3.1415*(((int)(i/30))*30/(n+0.0))));
-    //          v+=(rand()%2*2-1)*rand()%(3+(int)(2*n*pow(((i+0.0)/n),2)));
-    //          fprintf(f, "%d,", v);
-    //      }
-    //      fprintf(f, "\n");
-    //  }
-    //  fclose(f);
 
     ifstream input_data;
     input_data.open("data.csv");
@@ -213,10 +181,9 @@ int main(int argc, char **argv) {
     int read_max = -1;
     long read_avg = 0;
 
-    //// lancio ntests volte per coprire diversi casi di input random
+    
     for (test = 0; test < ntests; test++) {
-
-        /// inizializzazione array: numeri random con range dimensione array
+        
         for (i = 0; i < n; i++) {
             char comma;
             input_data >> A[i];
@@ -232,13 +199,15 @@ int main(int argc, char **argv) {
         ct_cmp = 0;
         ct_read = 0;
 
-        /// algoritmo di sorting
-        sort(A, n);
+        // Algo di sorting
+        bitonic_sort(A, n); 
 
         if (details) {
             printf("Output:\n");
             print_array(A, n);
         }
+
+        is_ordered(A, n); 
 
         /// statistiche
         read_avg += ct_read;
