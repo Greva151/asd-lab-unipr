@@ -229,5 +229,3 @@ Algoritmo progettato con focus su:
 * ottimizzazione hardware-aware
 * minimizzazione accessi memoria
 * adattamento ai dati reali
-
-```
