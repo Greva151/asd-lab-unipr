@@ -61,7 +61,7 @@ int parse_cmd(int argc, char **argv) {
     return 0;
 }
 
-void bitonic_sort(int a[], int n) {
+void bitonic_sort(int *&a, int n) {
     int mid = n / 2;
 
     int gaps_micro_left[]  = {5, 1};
@@ -154,12 +154,7 @@ void bitonic_sort(int a[], int n) {
         ct_read++;
     }
 
-    for (int x = 0; x < n; x++) {
-        a[x] = out[x];
-        ct_read++;   // tienilo solo se vuoi contare anche letture da out
-    }
-
-    delete[] out;
+    a = out; 
 }
 
 
@@ -170,8 +165,8 @@ int main(int argc, char **argv) {
     if (parse_cmd(argc, argv))
         return 1;
 
-    A = new int[max_dim];
-
+    A = new int[max_dim]();
+    int *copy_A = A; 
     n = max_dim;
 
     ifstream input_data;
@@ -222,7 +217,8 @@ int main(int argc, char **argv) {
            ntests,
            read_min, (0.0 + read_avg) / ntests, read_max);
 
-    delete[] A;
+    delete[] copy_A;
+    delete[] A; 
 
     return 0;
 }
