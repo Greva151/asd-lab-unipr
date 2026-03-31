@@ -110,7 +110,7 @@ void bitonic_sort(int *&a, int n) {
     shell_asc(0, mid);
     shell_desc(mid, n - mid);
 
-    int* out = new int[n];
+    int* out = new int[n]();
     int i = 0;
     int j = n - 1;
     int k = 0;
@@ -154,7 +154,9 @@ void bitonic_sort(int *&a, int n) {
         ct_read++;
     }
 
-    a = out; 
+    int *old = a; 
+    a = out;
+    delete[] old; 
 }
 
 
@@ -202,8 +204,8 @@ int main(int argc, char **argv) {
             print_array(A, n);
         }
 
-        is_ordered(A, n); 
-
+        is_ordered(A, n);
+         
         /// statistiche
         read_avg += ct_read;
         if (read_min < 0 || read_min > ct_read)
@@ -218,7 +220,6 @@ int main(int argc, char **argv) {
            read_min, (0.0 + read_avg) / ntests, read_max);
 
     delete[] copy_A;
-    delete[] A; 
 
     return 0;
 }
