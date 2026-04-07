@@ -196,6 +196,37 @@ void depthHeightEachNode(Tree *T, Node *node) {
   depthHeightEachNode(T, node->right); 
 }
 
+
+//////////////////////////////////////////////////
+/// IF THE TREE IS BALANCED
+//////////////////////////////////////////////////
+
+// O(n) perché se il sotto albero è già sbilanciato
+// allora non continui la ricerca
+int checkHeight(Node *node) {
+  if(node == NIL)
+    return 0;
+
+  int leftHeight = checkHeight(node->left);
+  if(leftHeight == -1)
+    return -1;
+
+  int rightHeight = checkHeight(node->right);
+  if(rightHeight == -1)
+    return -1;
+
+  if(abs(leftHeight - rightHeight) > 1)
+    return -1;
+
+  return 1 + max(leftHeight, rightHeight); 
+}
+
+
+bool isBalanced(Tree *T) {
+  return checkHeight(T->root) != -1; 
+}
+
+
 int main() {
   srand(time(nullptr));
   cout << "task 2" << endl;
