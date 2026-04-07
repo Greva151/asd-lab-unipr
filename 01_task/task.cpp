@@ -1,3 +1,9 @@
+/*
+@authors:
+    - Stevan Music
+    - Gregorio Maria Vallé
+*/
+
 #include <fstream>
 #include <iostream>
 #include <math.h>
