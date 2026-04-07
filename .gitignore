@@ -1,2 +1,4 @@
 #Executable cpp files
 **/*.out
+**/*.pdf
+**/*.dot
