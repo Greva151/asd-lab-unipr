@@ -24,6 +24,7 @@ struct Tree {
 #define DIM_BINARY_TREE 50
 
 
+// AI-GENERATED
 void writeDotNodes(ofstream& out, Node* node, int& nullCount) {
     if (node == nullptr)
         return;
@@ -53,6 +54,7 @@ void writeDotNodes(ofstream& out, Node* node, int& nullCount) {
 }
 
 
+// AI-GENERATED
 void exportTreeToDot(Tree* tree, const string& filename) {
     ofstream out(filename);
 
@@ -112,6 +114,38 @@ Tree* creationBinaryTree(int size) {
     new_node->right = NIL;  
     insertBinaryTree(T, new_node);  
   }
+  return T;   
+}
+
+
+// AI-GENERATED
+Node* buildBalancedBST(int arr[], int start, int end, Node* parent = NIL) {
+    if (start > end)
+        return NIL;
+
+    int mid = start + (end - start) / 2;
+
+    Node* node = new Node;
+    node->value = arr[mid];
+    node->parent = parent;
+    node->left = NIL;
+    node->right = NIL; 
+
+    node->left = buildBalancedBST(arr, start, mid - 1, node);
+    node->right = buildBalancedBST(arr, mid + 1, end, node);
+
+    return node;
+}
+
+
+Tree* creationBinaryTreeBalanced(int size) {
+  Tree *T = new Tree;
+  T->root = NIL;
+  int *arr = new int[size];
+  for(int i = 0; i < size; i++)
+    arr[i] = i;
+  T->root = buildBalancedBST(arr, 0, size - 1); 
+  delete [] arr; 
   return T;   
 }
 
@@ -227,12 +261,18 @@ bool isBalanced(Tree *T) {
 }
 
 
+//////////////////////////////////////////////////
+/// IF THE TREE IS COMPLETE
+//////////////////////////////////////////////////
+
+
 int main() {
   srand(time(nullptr));
   cout << "task 2" << endl;
-  Tree *t = creationBinaryTree(DIM_BINARY_TREE);   
+  
 
   // 1) flip:
+  // Tree *t = creationBinaryTree(DIM_BINARY_TREE);
   // exportTreeToDot(t, "treeBefore.dot");
   // system("dot treeBefore.dot -Tpdf -o graphBefore.pdf"); 
   // flip(t->root); 
@@ -240,10 +280,17 @@ int main() {
   // exportTreeToDot(t, "treeAfter.dot");
   // system("dot treeAfter.dot -Tpdf -o graphAfter.pdf");   
 
-  // 2) depth:
+  // 2) depth and height:
+  // Tree *t = creationBinaryTree(DIM_BINARY_TREE);
+  // exportTreeToDot(t, "tree.dot");
+  // system("dot tree.dot -Tpdf -o graph.pdf");
+  // depthHeightEachNode(t, t->root);      
+
+  // 3) balanced:
+  Tree *t = creationBinaryTreeBalanced(DIM_BINARY_TREE);
   exportTreeToDot(t, "tree.dot");
   system("dot tree.dot -Tpdf -o graph.pdf");
-  depthHeightEachNode(t, t->root);      
+  cout << "Is tree balanced: " << (isBalanced(t) ? "yes" : "no") << endl; 
 
   deleteBinaryTree(t->root); 
   delete t; 
