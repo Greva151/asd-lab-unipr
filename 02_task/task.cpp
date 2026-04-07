@@ -23,6 +23,7 @@ struct Tree {
 #define NIL nullptr
 #define DIM_BINARY_TREE 50
 
+
 void writeDotNodes(ofstream& out, Node* node, int& nullCount) {
     if (node == nullptr)
         return;
@@ -51,6 +52,7 @@ void writeDotNodes(ofstream& out, Node* node, int& nullCount) {
     }
 }
 
+
 void exportTreeToDot(Tree* tree, const string& filename) {
     ofstream out(filename);
 
@@ -74,6 +76,7 @@ void exportTreeToDot(Tree* tree, const string& filename) {
     out.close();
 }
 
+
 void insertBinaryTree(Tree *T, Node *new_node) {
   Node *x = T->root;
   Node *y = NIL;
@@ -96,6 +99,7 @@ void insertBinaryTree(Tree *T, Node *new_node) {
     y->right = new_node; 
 }
 
+
 Tree* creationBinaryTree(int size) {
   Tree *T = new Tree;
   T->root = NIL;
@@ -111,12 +115,28 @@ Tree* creationBinaryTree(int size) {
   return T;   
 }
 
+
 void deleteBinaryTree(Node *node) {
   if(node == NIL)
     return;
   deleteBinaryTree(node->left);
   deleteBinaryTree(node->right);
   delete node; 
+}
+
+
+// used to test correctness of depth and height
+Node* getRandomNode(Tree *T) {
+  int random = rand() % DIM_BINARY_TREE;
+  Node *node = T->root;
+  Node *before_node = NIL;  
+  for(int i = 0; i < random && node != NIL; i++) {
+    before_node = node; 
+    node = (rand() % 2 ? node->left : node->right);
+  }
+  if(node == NIL)
+    return before_node;
+  return node;
 }
 
 
@@ -136,18 +156,63 @@ void flip(Node *node) {
   flip(node->right);  
 }
 
+
+//////////////////////////////////////////////////
+/// CALCOLO PROFONDITA' E ALTEZZA
+//////////////////////////////////////////////////
+
+int depth(Node *root, Node *node, int d = 0) {
+  if(root == NIL)
+    return -1;
+
+  if(root == node)
+    return d;
+
+  int left = depth(root->left, node, d + 1);
+  if(left != -1)
+    return left;
+  return depth(root->right, node, d + 1); 
+}
+
+
+int height(Node *root) {
+  if(root == NIL)
+    return 0;
+  int left = height(root->left);
+  int right = height(root->right);
+  return 1 + (left > right ? left : right); 
+}
+
+
+void depthHeightEachNode(Tree *T, Node *node) {
+  if(node == NIL)
+    return; 
+  cout << "Value node:" << node->value << endl;
+  int arches_depth = depth(T->root, node);
+  cout << "Arches depth: " << arches_depth << endl;
+  cout << "Height: " << height(node) << endl;
+  cout << endl;
+  depthHeightEachNode(T, node->left);
+  depthHeightEachNode(T, node->right); 
+}
+
 int main() {
   srand(time(nullptr));
   cout << "task 2" << endl;
   Tree *t = creationBinaryTree(DIM_BINARY_TREE);   
 
   // 1) flip:
-  exportTreeToDot(t, "treeBefore.dot");
-  system("dot treeBefore.dot -Tpdf -o graphBefore.pdf"); 
-  flip(t->root); 
-  cout << endl; 
-  exportTreeToDot(t, "treeAfter.dot");
-  system("dot treeAfter.dot -Tpdf -o graphAfter.pdf");   
+  // exportTreeToDot(t, "treeBefore.dot");
+  // system("dot treeBefore.dot -Tpdf -o graphBefore.pdf"); 
+  // flip(t->root); 
+  // cout << endl; 
+  // exportTreeToDot(t, "treeAfter.dot");
+  // system("dot treeAfter.dot -Tpdf -o graphAfter.pdf");   
+
+  // 2) depth:
+  exportTreeToDot(t, "tree.dot");
+  system("dot tree.dot -Tpdf -o graph.pdf");
+  depthHeightEachNode(t, t->root);      
 
   deleteBinaryTree(t->root); 
   delete t; 
