@@ -197,8 +197,8 @@ void deleteBinaryTree(Node *node) {
 
 
 // used to test correctness of depth and height
-Node* getRandomNode(Tree *T) {
-  int random = rand() % DIM_BINARY_TREE;
+Node* getRandomNode(Tree *T, int dim) {
+  int random = rand() % dim;
   Node *node = T->root;
   Node *before_node = NIL;
   
@@ -337,6 +337,24 @@ bool isComplete(Tree *T) {
 
 
 //////////////////////////////////////////////////
+/// LOWEST COMMON ANCESTOR
+//////////////////////////////////////////////////
+
+int lowest_common_ancestor(Node *node, int value1, int value2) {
+  if(node == NIL)
+    return -1; 
+
+  if(value1 < node->value && value2 < node->value)
+    return lowest_common_ancestor(node->left, value1, value2);
+
+  if(value1 > node->value && value2 > node->value)
+    return lowest_common_ancestor(node->right, value1, value2);
+
+  return node->value; 
+}
+
+
+//////////////////////////////////////////////////
 /// MAIN
 //////////////////////////////////////////////////
 
@@ -346,6 +364,7 @@ int main() {
   
 
   // 1) flip:
+  cout << "__FLIP__" << endl; 
   Tree *t = creationBinaryTree(DIM_BINARY_TREE);
   if(t == NIL) {
     cout << "Error: creation Tree" << endl;
@@ -353,13 +372,14 @@ int main() {
   }
   exportTreeToDot(t, "./dot/treeFlipBefore.dot");
   system("dot ./dot/treeFlipBefore.dot -Tpdf -o ./graph/graphFlipBefore.pdf"); 
-  flip(t->root); 
-  cout << endl; 
+  flip(t->root);  
   exportTreeToDot(t, "./dot/treeFlipAfter.dot");
   system("dot ./dot/treeFlipAfter.dot -Tpdf -o ./graph/graphFlipAfter.pdf");   
+  cout << endl; 
 
   
   // 2) depth and height:
+  cout << "__DEPTH_AND_HEIGHT__" << endl; 
   t = creationBinaryTree(DIM_BINARY_TREE);
   if(t == NIL) {
     cout << "Error: creation Tree" << endl;
@@ -368,9 +388,11 @@ int main() {
   exportTreeToDot(t, "./dot/treeDepthHeight.dot");
   system("dot ./dot/treeDepthHeight.dot -Tpdf -o ./graph/graphiDepthHeight.pdf");
   depthHeightEachNode(t, t->root);      
+  cout << endl; 
 
 
   // 3) balanced:
+  cout << "__BALANCED__" << endl; 
   t = creationBinaryTreeBalanced(DIM_BINARY_TREE);
   if(t == NIL) {
     cout << "Error: creation Tree" << endl;
@@ -379,9 +401,11 @@ int main() {
   exportTreeToDot(t, "./dot/treeBalanced.dot");
   system("dot ./dot/treeBalanced.dot -Tpdf -o ./graph/graphBalanced.pdf");
   cout << "Is tree balanced: " << (isBalanced(t) ? "yes" : "no") << endl; 
+  cout << endl; 
 
 
   // 4) complete:
+  cout << "__COMPLETE__" << endl; 
   int dim = 63; 
   t = creationBinaryTreeComplete(dim);
   if(t == NIL) {
@@ -391,7 +415,31 @@ int main() {
   exportTreeToDot(t, "./dot/treeComplete.dot");
   system("dot ./dot/treeComplete.dot -Tpdf -o ./graph/graphComplete.pdf");
   cout << "Is tree completed: " << (isComplete(t) ? "yes" : "no") << endl; 
+  cout << endl; 
 
+  // 5) lowest common ancestor:
+  cout << "__LOWEST_COMMON_ANCHESTOR__" << endl;
+  dim = 63; 
+  t = creationBinaryTree(dim);
+  if(t == NIL) {
+    cout << "Error: creation Tree" << endl;
+    exit(-1);  
+  }
+  Node *node; 
+  int value1, value2;
+  node = getRandomNode(t, dim);
+  value1 = node->value;
+  node = getRandomNode(t, dim);
+  value2 = node->value; 
+
+  int n = lowest_common_ancestor(t->root, value1, value2);
+  cout << "Lowest Common Ancestor value: " << n << endl;
+  cout << "Value1: " << value1 << endl;
+  cout << "Value2: " << value2 << endl;  
+  exportTreeToDot(t, "./dot/treeArchestor.dot");
+  system("dot ./dot/treeArchestor.dot -Tpdf -o ./graph/graphArchestor.pdf");
+  cout << endl; 
+  
   // DELETE: 
   deleteBinaryTree(t->root); 
   delete t; 
