@@ -3,9 +3,9 @@
   - Gregorio Maria Vallé - 375889
 */
 
-//#include <iostream>
+#include <iostream>
 
-//using namespace std;
+using namespace std;
 
 struct node {
   int val;
@@ -54,6 +54,24 @@ list *createEdge(int n) {
   return arches; 
 }
 
+void deleteAdjacent(adjacent_node *cursor) {
+  while(cursor != nullptr) {
+    adjacent_node *copy = cursor;
+    cursor = cursor->next;
+    delete copy; 
+  } 
+}
+
+void deleteEdges() {
+  for(int i = 0; i < n_nodi; i++)
+    deleteAdjacent(E[i].head);
+  delete [] E; 
+}
+
+void deleteNodes() {
+  delete [] V; 
+}
+
 void link_vertex_with_successor(int v) {
   adjacent_node *cursor = E[v].head; 
     
@@ -68,6 +86,31 @@ void link_vertex_with_successor(int v) {
   } else E[v].head = adjacent;
 }
 
+
+////////////////////////////////////////////////////
+// DFS (Depth-First Search)
+////////////////////////////////////////////////////
+
+int dfs(int n) {
+  cout << "DFS: nodo = " << n << " visitato = " << V[n].color << endl;
+
+  if(V[n].color == 1) return 1; // nodo grigio: ciclo!
+  if(V[n].color == 2) return 0; // nodo nero: altro percorso
+
+  V[n].color = 1;
+
+  int ret = 0;
+  adjacent_node *elem = E[n].head;
+
+  while(elem != nullptr) {
+    ret += dfs(elem->vertex->val);
+    elem = elem->next;  
+  }
+
+  V[n].color = 2; // abbandono il nodo: lo coloro di nero
+  return ret; 
+}
+
 // -verbose -pdf -n_node X 
 int main(int argc, char *argv[]) {
   n_nodi = 7;
@@ -75,7 +118,12 @@ int main(int argc, char *argv[]) {
   E = createEdge(n_nodi); 
 
   for(int i = 0; i < n_nodi; i++)
-    link_vertex_with_successor(i); 
+    link_vertex_with_successor(i);
+
+  dfs(0); 
+
+  deleteEdges();
+  deleteNodes(); 
   
   return 0; 
 }
