@@ -3,13 +3,15 @@
   - Gregorio Maria Vallé - 375889
 */
 
+#include <ios>
 #include <iostream>
 
 using namespace std;
 
-enum class color_node { WHITE, GRAY, BLACK };
+enum class color_node : short { WHITE, GRAY, BLACK };
 
 struct node {
+  int index;
   int val;
   color_node color;
 };
@@ -35,6 +37,7 @@ node *createVertex(int n) {
   node *vertex = new node[n];
 
   for (int i = 0; i < n; i++) {
+    vertex[i].index = i;
     vertex[i].val = 2 * i;
     vertex[i].color = color_node::WHITE; // non visitato
   }
@@ -68,16 +71,10 @@ void deleteEdges() {
 void deleteNodes() { delete[] V; }
 
 void link_vertex_with_successor(int v) {
-  adjacent_node *cursor = E[v].head;
-
   adjacent_node *adjacent = new adjacent_node;
-  adjacent->vertex = &V[(v + 1) % n_nodi];
-  adjacent->next = nullptr;
 
-  if (cursor != nullptr) {
-    adjacent_node *copy = cursor;
-    adjacent->next = copy;
-  }
+  adjacent->vertex = &V[(v + 1) % n_nodi];
+  adjacent->next = E[v].head;
 
   E[v].head = adjacent;
 }
@@ -86,37 +83,41 @@ void link_vertex_with_successor(int v) {
 // DFS (Depth-First Search)
 ////////////////////////////////////////////////////
 
-int dfs(int n) {
-  cout << "DFS: nodo = " << n << " visitato = " << static_cast<int>(V[n].color)
-       << endl;
+bool dfs(int index) {
+  cout << "DFS: nodo = " << index
+       << " visitato = " << static_cast<int>(V[index].color) << endl;
 
-  if (V[n].color == color_node::GRAY)
-    return static_cast<int>(color_node::GRAY); // nodo grigio: ciclo!
-  if (V[n].color == color_node::BLACK)
-    return static_cast<int>(color_node::BLACK); // nodo nero: altro percorso
+  if (V[index].color == color_node::GRAY)
+    return true; // nodo grigio: ciclo!
+  if (V[index].color == color_node::BLACK)
+    return false; // nodo nero: altro percorso
 
-  V[n].color = color_node::GRAY;
+  V[index].color = color_node::GRAY;
 
-  int ret = 0;
-  adjacent_node *elem = E[n].head;
+  bool cycle_found = false;
+  adjacent_node *elem = E[index].head;
 
   while (elem != nullptr) {
-    ret += dfs(elem->vertex->val / 2);
+    int adjacent_index = elem->vertex->index;
+
+    if (dfs(adjacent_index))
+      cycle_found = true;
+
     elem = elem->next;
   }
 
-  V[n].color = color_node::BLACK; // abbandono il nodo: lo coloro di nero
-  return ret;
+  V[index].color = color_node::BLACK; // abbandono il nodo: lo coloro di nero
+  return cycle_found;
 }
 
 void print_edge_graph(int i) {
   adjacent_node *cursor = E[i].head;
-  cout << "Lista nodo: " << V[i].val / 2 << " ---> ";
+  cout << "Lista nodo: " << V[i].index << " ---> ";
 
-  do {
-    cout << cursor->vertex->val / 2 << " ---> ";
+  while (cursor != nullptr) {
+    cout << cursor->vertex->index << " ---> ";
     cursor = cursor->next;
-  } while (cursor != nullptr);
+  };
 
   cout << "nullptr" << endl;
 }
@@ -144,7 +145,8 @@ int main(int argc, char *argv[]) {
 
   print_info_graph();
 
-  dfs(0);
+  bool is_cycle = dfs(0);
+  cout << "Ciclo presente: " << boolalpha << is_cycle << endl << endl;
 
   print_info_graph();
 
