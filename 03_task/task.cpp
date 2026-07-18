@@ -7,28 +7,25 @@
 
 using namespace std;
 
+enum class color_node { WHITE, GRAY, BLACK };
+
 struct node {
   int val;
-  short color;
+  color_node color;
 };
-
-// color:
-// 0 = bianco, non visitato
-// 1 = grigio, visita in corsa
-// 2 = nero, visita terminata
 
 struct adjacent_node {
   node *vertex;
-  adjacent_node *next; 
-}; 
+  adjacent_node *next;
+};
 
 struct list {
-  adjacent_node *head; 
-}; 
+  adjacent_node *head;
+};
 
-node *V; //elenco dei nodi del grafo
-list *E; //elenco delle liste di adiacenza
-int n_nodi; 
+node *V; // elenco dei nodi del grafo
+list *E; // elenco delle liste di adiacenza
+int n_nodi;
 
 ////////////////////////////////////////////////////
 // Funzioni strutturali
@@ -36,94 +33,123 @@ int n_nodi;
 
 node *createVertex(int n) {
   node *vertex = new node[n];
-  
-  for(int i = 0; i < n; i++) {
+
+  for (int i = 0; i < n; i++) {
     vertex[i].val = 2 * i;
-    vertex[i].color = 0; // 0 = bianco, non visitato  
+    vertex[i].color = color_node::WHITE; // non visitato
   }
-  
-  return vertex; 
+
+  return vertex;
 }
 
 list *createEdge(int n) {
   list *arches = new list[n];
 
-  for(int i = 0; i < n; i++)
-    arches[i].head = nullptr; 
-  
-  return arches; 
+  for (int i = 0; i < n; i++)
+    arches[i].head = nullptr;
+
+  return arches;
 }
 
 void deleteAdjacent(adjacent_node *cursor) {
-  while(cursor != nullptr) {
+  while (cursor != nullptr) {
     adjacent_node *copy = cursor;
     cursor = cursor->next;
-    delete copy; 
-  } 
+    delete copy;
+  }
 }
 
 void deleteEdges() {
-  for(int i = 0; i < n_nodi; i++)
+  for (int i = 0; i < n_nodi; i++)
     deleteAdjacent(E[i].head);
-  delete [] E; 
+  delete[] E;
 }
 
-void deleteNodes() {
-  delete [] V; 
-}
+void deleteNodes() { delete[] V; }
 
 void link_vertex_with_successor(int v) {
-  adjacent_node *cursor = E[v].head; 
-    
+  adjacent_node *cursor = E[v].head;
+
   adjacent_node *adjacent = new adjacent_node;
   adjacent->vertex = &V[(v + 1) % n_nodi];
   adjacent->next = nullptr;
 
-  if(cursor != nullptr) {
-      while (cursor->next != nullptr)
-        cursor = cursor->next;
-      cursor->next = adjacent; 
-  } else E[v].head = adjacent;
-}
+  if (cursor != nullptr) {
+    adjacent_node *copy = cursor;
+    adjacent->next = copy;
+  }
 
+  E[v].head = adjacent;
+}
 
 ////////////////////////////////////////////////////
 // DFS (Depth-First Search)
 ////////////////////////////////////////////////////
 
 int dfs(int n) {
-  cout << "DFS: nodo = " << n << " visitato = " << V[n].color << endl;
+  cout << "DFS: nodo = " << n << " visitato = " << static_cast<int>(V[n].color)
+       << endl;
 
-  if(V[n].color == 1) return 1; // nodo grigio: ciclo!
-  if(V[n].color == 2) return 0; // nodo nero: altro percorso
+  if (V[n].color == color_node::GRAY)
+    return static_cast<int>(color_node::GRAY); // nodo grigio: ciclo!
+  if (V[n].color == color_node::BLACK)
+    return static_cast<int>(color_node::BLACK); // nodo nero: altro percorso
 
-  V[n].color = 1;
+  V[n].color = color_node::GRAY;
 
   int ret = 0;
   adjacent_node *elem = E[n].head;
 
-  while(elem != nullptr) {
-    ret += dfs(elem->vertex->val);
-    elem = elem->next;  
+  while (elem != nullptr) {
+    ret += dfs(elem->vertex->val / 2);
+    elem = elem->next;
   }
 
-  V[n].color = 2; // abbandono il nodo: lo coloro di nero
-  return ret; 
+  V[n].color = color_node::BLACK; // abbandono il nodo: lo coloro di nero
+  return ret;
 }
 
-// -verbose -pdf -n_node X 
+void print_edge_graph(int i) {
+  adjacent_node *cursor = E[i].head;
+  cout << "Lista nodo: " << V[i].val / 2 << " ---> ";
+
+  do {
+    cout << cursor->vertex->val / 2 << " ---> ";
+    cursor = cursor->next;
+  } while (cursor != nullptr);
+
+  cout << "nullptr" << endl;
+}
+
+void print_info_graph(void) {
+  cout << "=== Stampa Grafo ===" << endl;
+
+  for (int i = 0; i < n_nodi; i++) {
+    cout << "nodo n: " << i << ", value: " << V[i].val
+         << ", color: " << static_cast<int>(V[i].color) << endl;
+    print_edge_graph(i);
+  }
+
+  cout << endl;
+}
+
+// -verbose -pdf -n_node X
 int main(int argc, char *argv[]) {
   n_nodi = 7;
   V = createVertex(n_nodi);
-  E = createEdge(n_nodi); 
+  E = createEdge(n_nodi);
 
-  for(int i = 0; i < n_nodi; i++)
+  for (int i = 0; i < n_nodi; i++)
     link_vertex_with_successor(i);
 
-  dfs(0); 
+  print_info_graph();
+
+  dfs(0);
+
+  print_info_graph();
 
   deleteEdges();
-  deleteNodes(); 
-  
-  return 0; 
+  deleteNodes();
+
+  return 0;
 }
