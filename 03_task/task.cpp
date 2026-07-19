@@ -3,7 +3,7 @@
   - Gregorio Maria Vallé - 375889
 */
 
-#include <ios>
+#include <fstream>
 #include <iostream>
 
 using namespace std;
@@ -28,6 +28,9 @@ struct list {
 node *V; // elenco dei nodi del grafo
 list *E; // elenco delle liste di adiacenza
 int n_nodi;
+
+ofstream output_graph;
+int n_operazione;
 
 ////////////////////////////////////////////////////
 // Funzioni strutturali
@@ -110,6 +113,10 @@ bool dfs(int index) {
   return cycle_found;
 }
 
+////////////////////////////////////////////////////
+// PRINTS
+////////////////////////////////////////////////////
+
 void print_edge_graph(int i) {
   adjacent_node *cursor = E[i].head;
   cout << "Lista nodo: " << V[i].index << " ---> ";
@@ -134,9 +141,150 @@ void print_info_graph(void) {
   cout << endl;
 }
 
-// -verbose -pdf -n_node X
-int main(int argc, char *argv[]) {
+// active_source e active_destination indicano quale arco della DFS deve essere
+// evidenziato in quel preciso passaggio
+void node_print(int n, int active_source = -1, int active_destination = -1) {
+  output_graph << "node_" << n << "_" << n_operazione;
+  output_graph << "[ shape = oval; style=filled, ";
+
+  if (V[n].color == color_node::GRAY)
+    output_graph << "fillcolor=\"#ff0000\", ";
+  else if (V[n].color == color_node::BLACK)
+    output_graph << "fillcolor=\"#555555\", ";
+  else
+    output_graph << "fillcolor=white, ";
+
+  output_graph << "label=\"Idx: " << V[n].index << ", val: " << V[n].val
+               << "\"];\n";
+
+  adjacent_node *elem = E[n].head;
+
+  while (elem != NULL) { /// disegno arco
+    int destination = elem->vertex->index;
+
+    output_graph << "node_" << n << "_" << n_operazione << " -> " << "node_"
+                 << destination << "_" << n_operazione;
+
+    if (n == active_source && destination == active_destination) {
+      if (V[destination].color == color_node::GRAY)
+        output_graph << " [color=purple, penwidth=3]";
+      else
+        output_graph << " [color=red, penwidth=3]";
+    } else
+      output_graph << " [color=gray]";
+
+    output_graph << ";" << endl;
+    elem = elem->next;
+  }
+}
+
+void graph_print(int active_source = -1, int active_destination = -1) {
+  output_graph << "subgraph cluster_" << n_operazione << " {" << endl;
+  output_graph << "label=\"Passo " << n_operazione << "\";" << endl;
+  output_graph << "color=lightgray" << endl;
+
+  for (int i = 0; i < n_nodi; i++)
+    node_print(i, active_source, active_destination);
+
+  output_graph << "}" << endl;
+
+  if (n_operazione > 0)
+    output_graph << "node_0_" << n_operazione - 1 << " -> " << "node_0_"
+                 << n_operazione << " [style=invis, weight=100];" << endl;
+
+  n_operazione++;
+}
+
+void print_array_graph(int *A, int n, string c, int a, int l, int m, int r) {
+  output_graph << c << a << " [label=<" << endl;
+  output_graph << "<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLSPACING=\"0\" > "
+               << endl;
+
+  output_graph << "<TR  >";
+  for (int j = 0; j < n; j++) {
+    output_graph << "<TD ";
+    output_graph << ">" << j << "</TD>" << endl;
+  }
+  output_graph << "</TR>" << endl;
+  output_graph << "<TR>";
+
+  for (int j = 0; j < n; j++) {
+    output_graph << "<TD BORDER=\"1\"";
+    if (j == m)
+      output_graph << " bgcolor=\"#00a000\""; /// valore testato
+    else if (j >= l && j <= r)
+      output_graph << " bgcolor=\"#80ff80\""; /// range di competenza
+    output_graph << ">" << A[j] << "</TD>" << endl;
+  }
+
+  output_graph << "</TR>" << endl;
+  output_graph << "</TABLE> " << endl;
+  output_graph << ">];" << endl;
+}
+
+bool print_dfs(int index) {
+  if (V[index].color == color_node::GRAY)
+    return true; // nodo grigio: ciclo!
+  if (V[index].color == color_node::BLACK)
+    return false; // nodo nero: altro percorso
+
+  V[index].color = color_node::GRAY;
+
+  graph_print();
+
+  bool cycle_found = false;
+  adjacent_node *elem = E[index].head;
+
+  while (elem != nullptr) {
+    int adjacent_index = elem->vertex->index;
+
+    graph_print(index, adjacent_index);
+
+    if (print_dfs(adjacent_index))
+      cycle_found = true;
+
+    elem = elem->next;
+  }
+
+  V[index].color = color_node::BLACK; // abbandono il nodo: lo coloro di nero
+  graph_print();
+  return cycle_found;
+}
+
+bool opening_dot_file(void) {
+  output_graph.open("graph.dot");
+
+  if (!output_graph) {
+    cerr << "Errore: impossibile creare graph.dot" << endl;
+    return false;
+  }
+
+  n_operazione = 0;
+
+  output_graph << "digraph g {" << endl;
+  output_graph << "rankdir=TB;\n";
+  output_graph << "graph [fontname=\"Helvetica\"];" << endl;
+  output_graph << "node [fontname=\"Helvetica\"];" << endl;
+  output_graph << "edge [fontname=\"Helvetica\"];" << endl;
+
+  return true;
+}
+
+void closure_dot_file(void) {
+  output_graph << "}" << endl;
+  output_graph.close();
+  cout << "File graph.dot scritto correttamente" << endl;
+  cout << "Per creare il PDF:" << endl
+       << "dot graph.dot -Tpdf -o graph.pdf" << endl;
+}
+
+////////////////////////////////////////////////////
+// MAIN
+////////////////////////////////////////////////////
+
+int main(void) {
   n_nodi = 7;
+
   V = createVertex(n_nodi);
   E = createEdge(n_nodi);
 
@@ -145,13 +293,22 @@ int main(int argc, char *argv[]) {
 
   print_info_graph();
 
-  bool is_cycle = dfs(0);
+  if (!opening_dot_file()) {
+    deleteEdges();
+    deleteNodes();
+    return 1;
+  }
+
+  graph_print();
+
+  bool is_cycle = print_dfs(0);
+
+  closure_dot_file();
+
   cout << "Ciclo presente: " << boolalpha << is_cycle << endl << endl;
 
   print_info_graph();
-
   deleteEdges();
   deleteNodes();
-
   return 0;
 }
