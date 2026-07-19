@@ -5,6 +5,7 @@
 
 #include <fstream>
 #include <iostream>
+#include <locale>
 
 using namespace std;
 
@@ -279,6 +280,66 @@ void closure_dot_file(void) {
 }
 
 ////////////////////////////////////////////////////
+// TASK 03
+////////////////////////////////////////////////////
+
+bool history_dfs(int index, node *A, int &cursor) {
+  if (V[index].color == color_node::GRAY)
+    return true; // nodo grigio: ciclo!
+  if (V[index].color == color_node::BLACK)
+    return false; // nodo nero: altro percorso
+
+  V[index].color = color_node::GRAY;
+
+  A[cursor++] = V[index];
+
+  bool cycle_found = false;
+  adjacent_node *elem = E[index].head;
+
+  while (elem != nullptr) {
+    int adjacent_index = elem->vertex->index;
+
+    if (history_dfs(adjacent_index, A, cursor))
+      cycle_found = true;
+
+    elem = elem->next;
+  }
+
+  V[index].color = color_node::BLACK; // abbandono il nodo: lo coloro di nero
+  return cycle_found;
+}
+
+bool check_path(int *A) {
+  node *path = new node[n_nodi];
+  int cursor = 0;
+
+  for (int i = 0; i < n_nodi; i++) {
+    history_dfs(i, path, cursor);
+
+    bool is_valid = true;
+
+    for (int y = 0; y < n_nodi; y++)
+      if (path[y].val != A[y])
+        is_valid = false;
+
+    if (is_valid)
+      return true;
+  }
+
+  return false;
+}
+
+void test(void) {
+  int *A = new int[n_nodi];
+  for (int i = 0; i < n_nodi; i++)
+    A[i] = i * 2;
+
+  cout << "Lista: " << check_path(A) << endl << endl;
+
+  delete[] A;
+}
+
+////////////////////////////////////////////////////
 // MAIN
 ////////////////////////////////////////////////////
 
@@ -308,7 +369,17 @@ int main(void) {
   cout << "Ciclo presente: " << boolalpha << is_cycle << endl << endl;
 
   print_info_graph();
+
   deleteEdges();
   deleteNodes();
+
+  V = createVertex(n_nodi);
+  E = createEdge(n_nodi);
+
+  test();
+
+  deleteEdges();
+  deleteNodes();
+
   return 0;
 }
