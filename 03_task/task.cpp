@@ -5,7 +5,6 @@
 
 #include <fstream>
 #include <iostream>
-#include <locale>
 
 using namespace std;
 
@@ -66,13 +65,13 @@ void deleteAdjacent(adjacent_node *cursor) {
   }
 }
 
-void deleteEdges() {
+void deleteEdges(void) {
   for (int i = 0; i < n_nodi; i++)
     deleteAdjacent(E[i].head);
   delete[] E;
 }
 
-void deleteNodes() { delete[] V; }
+void deleteNodes(void) { delete[] V; }
 
 void link_vertex_with_successor(int v) {
   adjacent_node *adjacent = new adjacent_node;
@@ -81,6 +80,21 @@ void link_vertex_with_successor(int v) {
   adjacent->next = E[v].head;
 
   E[v].head = adjacent;
+}
+
+void createGraph(int n) {
+  n_nodi = n;
+
+  V = createVertex(n_nodi);
+  E = createEdge(n_nodi);
+
+  for (int i = 0; i < n; i++)
+    link_vertex_with_successor(i);
+}
+
+void deleteGraph(void) {
+  deleteEdges();
+  deleteNodes();
 }
 
 ////////////////////////////////////////////////////
@@ -160,7 +174,7 @@ void node_print(int n, int active_source = -1, int active_destination = -1) {
 
   adjacent_node *elem = E[n].head;
 
-  while (elem != NULL) { /// disegno arco
+  while (elem != nullptr) { /// disegno arco
     int destination = elem->vertex->index;
 
     output_graph << "node_" << n << "_" << n_operazione << " -> " << "node_"
@@ -283,60 +297,70 @@ void closure_dot_file(void) {
 // TASK 03
 ////////////////////////////////////////////////////
 
-bool history_dfs(int index, node *A, int &cursor) {
+void reset_colors(void) {
+  for (int i = 0; i < n_nodi; i++)
+    V[i].color = color_node::WHITE;
+}
+
+bool check_path_from(int index, const int *sequence, int length, int position) {
   if (V[index].color == color_node::GRAY)
-    return true; // nodo grigio: ciclo!
-  if (V[index].color == color_node::BLACK)
-    return false; // nodo nero: altro percorso
+    return false;
+  if (V[index].val != sequence[position])
+    return false;
+
+  if (position == length - 1)
+    return true;
 
   V[index].color = color_node::GRAY;
 
-  A[cursor++] = V[index];
-
-  bool cycle_found = false;
   adjacent_node *elem = E[index].head;
 
   while (elem != nullptr) {
     int adjacent_index = elem->vertex->index;
 
-    if (history_dfs(adjacent_index, A, cursor))
-      cycle_found = true;
+    if (check_path_from(adjacent_index, sequence, length, position + 1)) {
+      V[index].color = color_node::WHITE;
+      return true;
+    }
 
     elem = elem->next;
   }
 
-  V[index].color = color_node::BLACK; // abbandono il nodo: lo coloro di nero
-  return cycle_found;
-}
-
-bool check_path(int *A) {
-  node *path = new node[n_nodi];
-  int cursor = 0;
-
-  for (int i = 0; i < n_nodi; i++) {
-    history_dfs(i, path, cursor);
-
-    bool is_valid = true;
-
-    for (int y = 0; y < n_nodi; y++)
-      if (path[y].val != A[y])
-        is_valid = false;
-
-    if (is_valid)
-      return true;
-  }
-
+  V[index].color = color_node::WHITE;
   return false;
 }
 
-void test(void) {
-  int *A = new int[n_nodi];
+bool check_path(const int *sequence, int length) {
+  if (length <= 0)
+    return true;
+
+  reset_colors();
+
   for (int i = 0; i < n_nodi; i++)
-    A[i] = i * 2;
+    if (V[i].val == sequence[0] && check_path_from(i, sequence, length, 0)) {
+      reset_colors();
+      return true;
+    }
 
-  cout << "Lista: " << check_path(A) << endl << endl;
+  reset_colors();
+  return false;
+}
 
-  delete[] A;
+void test() {
+  int sequence1[] = {0, 2, 4, 6};
+  int sequence2[] = {4, 6, 8};
+  int sequence3[] = {4, 8};
+  int sequence4[] = {12, 0, 2};
+
+  cout << boolalpha;
+
+  cout << "0 2 4 6: " << check_path(sequence1, 4) << endl;
+
+  cout << "4 6 8: " << check_path(sequence2, 3) << endl;
+
+  cout << "4 8: " << check_path(sequence3, 2) << endl;
+
+  cout << "12 0 2: " << check_path(sequence4, 3) << endl;
 }
 
 ////////////////////////////////////////////////////
@@ -344,13 +368,7 @@ void test(void) {
 ////////////////////////////////////////////////////
 
 int main(void) {
-  n_nodi = 7;
-
-  V = createVertex(n_nodi);
-  E = createEdge(n_nodi);
-
-  for (int i = 0; i < n_nodi; i++)
-    link_vertex_with_successor(i);
+  createGraph(7);
 
   print_info_graph();
 
@@ -370,16 +388,31 @@ int main(void) {
 
   print_info_graph();
 
-  deleteEdges();
-  deleteNodes();
-
-  V = createVertex(n_nodi);
-  E = createEdge(n_nodi);
+  reset_colors();
 
   test();
 
-  deleteEdges();
-  deleteNodes();
+  reset_colors();
+
+  int length;
+
+  cout << "Lunghezza sequenza: ";
+  cin >> length;
+
+  int *sequence = new int[length];
+
+  cout << "Inserisci la sequenza: ";
+
+  for (int i = 0; i < length; i++)
+    cin >> sequence[i];
+
+  bool found = check_path(sequence, length);
+
+  cout << "Cammino presente: " << boolalpha << found << endl;
+
+  delete[] sequence;
+
+  deleteGraph();
 
   return 0;
 }
