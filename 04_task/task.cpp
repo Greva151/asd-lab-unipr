@@ -50,7 +50,6 @@ struct Heap {
   int *buff;
 };
 
-
 ////////////////////////////////////////////////////
 /// Funzioni strutturali per la struct GRAPH
 ////////////////////////////////////////////////////
@@ -122,7 +121,7 @@ void deleteGraph(void) {
 /// Funzioni strutturali per la struct HEAP
 ////////////////////////////////////////////////////
 
-int parentIdx(const Heap& H, int n) {
+int parentIdx(const Heap &H, int n) {
   /* nel caso in cui `n` dovesse essere maggiore della
    * dimensione dell'HEAP allora restituisce `-1` */
   if (n >= H.size)
@@ -132,23 +131,27 @@ int parentIdx(const Heap& H, int n) {
   return (n - 1) / 2;
 }
 
-int childLeftIdx(const Heap& H, int n) {
+int childLeftIdx(const Heap &H, int n) {
   if (2 * n + 1 >= H.size)
     return -1;
   return 2 * n + 1;
 }
 
-int childRightIdx(const Heap& H, int n) {
+int childRightIdx(const Heap &H, int n) {
   if (2 * n + 2 >= H.size)
     return -1;
   return 2 * n + 2;
 }
 
+void heapSwap(Heap *H, int i, int j) {
+  int tmp = H->buff[i];
+  H->buff[i] = H->buff[j];
+  H->buff[j] = tmp;
+}
+
 /* controlla se il nodo in posizione `n` è un nodo interno o meno
  * nel caso in cui lo sia restituisce 0 altrimenti 1 */
-int isLeaf(const Heap& H, int n) {
-  return (childLeftIdx(H, n) == -1);
-}
+bool isLeaf(const Heap &H, int n) { return (childLeftIdx(H, n) == -1); }
 
 /* devo manterene la proprietà dell'HEAP quindi controllo
  * che il padre sia più grande del figlio, altrimenti li
@@ -158,12 +161,10 @@ void maxHeapifyUP(Heap *H, int node) {
     int parent = parentIdx(*H, node);
 
     /* il padre è maggiore del figlio */
-    if(H->buff[parent] >= H->buff[node])
+    if (H->buff[parent] >= H->buff[node])
       return;
 
-    int t = H->buff[parent];
-    H->buff[parent] = H->buff[node];
-    H->buff[node] = t;
+    heapSwap(H, parent, node);
 
     node = parent;
   }
@@ -171,7 +172,8 @@ void maxHeapifyUP(Heap *H, int node) {
 
 void heapInsert(Heap *H, int elem) {
   if (H->size >= HEAP_MAX_SIZE)
-    throw std::runtime_error("error function `heapInsert(Heap *H, int elem)`: l'heap è pieno");
+    throw std::runtime_error(
+        "error function `heapInsert(Heap *H, int elem)`: l'heap è pieno");
 
   int i = H->size;
   H->size++;
@@ -183,12 +185,12 @@ void heapInsert(Heap *H, int elem) {
 
 void increaseKey(Heap *H, int node, int key) {
   if (node < 0 || node >= H->size)
-    throw std::runtime_error(
-        "error function `increaseKey(Heap *H, int nodo, int key)`: index node outofbound");
+    throw std::runtime_error("error function `increaseKey(Heap *H, int nodo, "
+                             "int key)`: index node outofbound");
 
   if (H->buff[node] > key)
-    throw std::runtime_error(
-        "error function `increaseKey(Heap *H, int nodo, int key)`: la chiave non è più grande");
+    throw std::runtime_error("error function `increaseKey(Heap *H, int nodo, "
+                             "int key)`: la chiave non è più grande");
 
   H->buff[node] = key;
 
@@ -202,30 +204,21 @@ void maxHeapifyDOWN(Heap *H, int node) {
   /* mi fermo alla foglia*/
   while (!isLeaf(*H, node)) {
 
-    int swap = -1;
+    int best = node;
     int childL = childLeftIdx(*H, node);
     int childR = childRightIdx(*H, node);
 
     /* prendo sempre il max tra figlio destro e sinistro */
-    if (H->buff[node] < H->buff[childL]) {
-      swap = childL;
+    if (H->buff[childL] > H->buff[best])
+      best = childL;
 
-      if (childR >= 0 && H->buff[childL] < H->buff[childR])
-        swap = childR;
-    } else {
-      if (childR >= 0 && H->buff[node] < H->buff[childR])
-        swap = childR;
-      else break;
-    }
+    if (childR != -1 && H->buff[childR] > H->buff[best])
+      best = childR;
 
     /* scambio node con swap */
-    int t = H->buff[node];
-    H->buff[node] = H->buff[swap];
-    H->buff[swap] = t;
-
-    node = swap;
+    heapSwap(H, node, best);
+    node = best;
   }
-
 }
 
 int heapRemoveMax(Heap *H) {
@@ -263,8 +256,8 @@ float w(int u, int v) {
     if (adjacent->vertex->index == G.V[v].index)
       return adjacent->weight;
 
-  throw std::runtime_error(
-      "error function `float w(int u, int v)`: non ha trovato l'arco tra `u` e `v`");
+  throw std::runtime_error("error function `float w(int u, int v)`: non ha "
+                           "trovato l'arco tra `u` e `v`");
 }
 
 void relax(int u, int v) {
@@ -277,7 +270,14 @@ void relax(int u, int v) {
 void shortestPath(int s) {
   initializeSingleSource(s);
 
+  /*
+   * S = 0
+   * Q = 0
+   */
 
+  for (int i = 0; i < G.size; ++i) {
+    continue;
+  }
 }
 
 ofstream output_graph;
