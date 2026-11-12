@@ -233,17 +233,12 @@ int heapRemoveMax(Heap *H) {
     throw std::runtime_error(
         "error function `heapRemoveMax(Heap *H)`: l'heap è vuoto");
 
-  int max = H->buff[0];
-
   /* metto la foglia più a destra al posto di root e
    * decremento la dimensione dell'HEAP */
   H->buff[0] = H->buff[H->size - 1];
   H->size--;
 
-
-
-
-
+  maxHeapifyDOWN(H, 0);
   return 0;
 }
 
