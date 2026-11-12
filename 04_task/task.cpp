@@ -19,6 +19,7 @@ struct node {
   int val;
   float d;
   node *pi;
+  int heap_pos;
 };
 
 struct adjacent_node {
