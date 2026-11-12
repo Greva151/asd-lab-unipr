@@ -11,7 +11,7 @@
 using namespace std;
 
 ////////////////////////////////////////////////////
-/// Definizione della struttura dati lista
+/// Definizione della struttura dati GRAPH
 ////////////////////////////////////////////////////
 
 struct node {
@@ -37,11 +37,22 @@ struct Graph {
   int size;
 };
 
-ofstream output_graph;
 Graph G;
 
 ////////////////////////////////////////////////////
-/// Funzioni Strutturali
+/// Definizione della struttura dati HEAP
+////////////////////////////////////////////////////
+
+#define HEAP_MAX_SIZE 256
+
+struct Heap {
+  int size;
+  int *buff;
+};
+
+
+////////////////////////////////////////////////////
+/// Funzioni strutturali per la struct GRAPH
 ////////////////////////////////////////////////////
 
 node *createVertex(void) {
@@ -108,6 +119,135 @@ void deleteGraph(void) {
 }
 
 ////////////////////////////////////////////////////
+/// Funzioni strutturali per la struct HEAP
+////////////////////////////////////////////////////
+
+int parentIdx(const Heap& H, int n) {
+  /* nel caso in cui `n` dovesse essere maggiore della
+   * dimensione dell'HEAP allora restituisce `-1` */
+  if (n >= H.size)
+    return -1;
+  if (n == 0)
+    return -1;
+  return (n - 1) / 2;
+}
+
+int childLeftIdx(const Heap& H, int n) {
+  if (2 * n + 1 >= H.size)
+    return -1;
+  return 2 * n + 1;
+}
+
+int childRightIdx(const Heap& H, int n) {
+  if (2 * n + 2 >= H.size)
+    return -1;
+  return 2 * n + 2;
+}
+
+/* controlla se il nodo in posizione `n` è un nodo interno o meno
+ * nel caso in cui lo sia restituisce 0 altrimenti 1 */
+int isLeaf(const Heap& H, int n) {
+  return (childLeftIdx(H, n) == -1);
+}
+
+/* devo manterene la proprietà dell'HEAP quindi controllo
+ * che il padre sia più grande del figlio, altrimenti li
+ * scambio fino a quando non arrivo alla root */
+void maxHeapifyUP(Heap *H, int node) {
+  while (node != 0) {
+    int parent = parentIdx(*H, node);
+
+    /* il padre è maggiore del figlio */
+    if(H->buff[parent] >= H->buff[node])
+      return;
+
+    int t = H->buff[parent];
+    H->buff[parent] = H->buff[node];
+    H->buff[node] = t;
+
+    node = parent;
+  }
+}
+
+void heapInsert(Heap *H, int elem) {
+  if (H->size >= HEAP_MAX_SIZE)
+    throw std::runtime_error("error function `heapInsert(Heap *H, int elem)`: l'heap è pieno");
+
+  int i = H->size;
+  H->size++;
+
+  H->buff[i] = elem;
+
+  maxHeapifyUP(H, i);
+}
+
+void increaseKey(Heap *H, int node, int key) {
+  if (node < 0 || node >= H->size)
+    throw std::runtime_error(
+        "error function `increaseKey(Heap *H, int nodo, int key)`: index node outofbound");
+
+  if (H->buff[node] > key)
+    throw std::runtime_error(
+        "error function `increaseKey(Heap *H, int nodo, int key)`: la chiave non è più grande");
+
+  H->buff[node] = key;
+
+  maxHeapifyUP(H, node);
+}
+
+/* devo manterene la proprietà dell'HEAP quindi controllo
+ * dalla root che tutti i figli siano più piccoli altrimenti
+ * li scambio */
+void maxHeapifyDOWN(Heap *H, int node) {
+  /* mi fermo alla foglia*/
+  while (!isLeaf(*H, node)) {
+
+    int swap = -1;
+    int childL = childLeftIdx(*H, node);
+    int childR = childRightIdx(*H, node);
+
+    /* prendo sempre il max tra figlio destro e sinistro */
+    if (H->buff[node] < H->buff[childL]) {
+      swap = childL;
+
+      if (childR >= 0 && H->buff[childL] < H->buff[childR])
+        swap = childR;
+    } else {
+      if (childR >= 0 && H->buff[node] < H->buff[childR])
+        swap = childR;
+      else break;
+    }
+
+    /* scambio node con swap */
+    int t = H->buff[node];
+    H->buff[node] = H->buff[swap];
+    H->buff[swap] = t;
+
+    node = swap;
+  }
+
+}
+
+int heapRemoveMax(Heap *H) {
+  if (H->size <= 0)
+    throw std::runtime_error(
+        "error function `heapRemoveMax(Heap *H)`: l'heap è vuoto");
+
+  int max = H->buff[0];
+
+  /* metto la foglia più a destra al posto di root e
+   * decremento la dimensione dell'HEAP */
+  H->buff[0] = H->buff[H->size - 1];
+  H->size--;
+
+
+
+
+
+  return 0;
+}
+
+////////////////////////////////////////////////////
 /// Shortest path (Dijkstra)
 ////////////////////////////////////////////////////
 
@@ -129,7 +269,7 @@ float w(int u, int v) {
       return adjacent->weight;
 
   throw std::runtime_error(
-      "function `float w(int u, int v)`: non ha trovato l'arco tra `u` e `v`");
+      "error function `float w(int u, int v)`: non ha trovato l'arco tra `u` e `v`");
 }
 
 void relax(int u, int v) {
@@ -139,7 +279,13 @@ void relax(int u, int v) {
   }
 }
 
-void shortestPath(int s) { initializeSingleSource(s); }
+void shortestPath(int s) {
+  initializeSingleSource(s);
+
+
+}
+
+ofstream output_graph;
 
 int main(int argc, char **argv) {
   cout << "hello world!" << endl;
