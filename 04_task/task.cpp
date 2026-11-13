@@ -157,12 +157,12 @@ bool isLeaf(const Heap &H, int n) { return (childLeftIdx(H, n) == -1); }
 /* devo manterene la proprietà dell'HEAP quindi controllo
  * che il padre sia più grande del figlio, altrimenti li
  * scambio fino a quando non arrivo alla root */
-void maxHeapifyUP(Heap *H, int node) {
+void minHeapifyUP(Heap *H, int node) {
   while (node != 0) {
     int parent = parentIdx(*H, node);
 
     /* il padre è maggiore del figlio */
-    if (H->buff[parent] >= H->buff[node])
+    if (H->buff[parent] <= H->buff[node])
       return;
 
     heapSwap(H, parent, node);
@@ -181,27 +181,27 @@ void heapInsert(Heap *H, int elem) {
 
   H->buff[i] = elem;
 
-  maxHeapifyUP(H, i);
+  minHeapifyUP(H, i);
 }
 
-void increaseKey(Heap *H, int node, int key) {
+void decreaseKey(Heap *H, int node, int key) {
   if (node < 0 || node >= H->size)
     throw std::runtime_error("error function `increaseKey(Heap *H, int nodo, "
                              "int key)`: index node outofbound");
 
-  if (H->buff[node] > key)
+  if (H->buff[node] < key)
     throw std::runtime_error("error function `increaseKey(Heap *H, int nodo, "
                              "int key)`: la chiave non è più grande");
 
   H->buff[node] = key;
 
-  maxHeapifyUP(H, node);
+  minHeapifyUP(H, node);
 }
 
 /* devo manterene la proprietà dell'HEAP quindi controllo
- * dalla root che tutti i figli siano più piccoli altrimenti
+ * dalla root che tutti i figli siano più grandi altrimenti
  * li scambio */
-void maxHeapifyDOWN(Heap *H, int node) {
+void minHeapifyDOWN(Heap *H, int node) {
   /* mi fermo alla foglia*/
   while (!isLeaf(*H, node)) {
 
@@ -209,11 +209,11 @@ void maxHeapifyDOWN(Heap *H, int node) {
     int childL = childLeftIdx(*H, node);
     int childR = childRightIdx(*H, node);
 
-    /* prendo sempre il max tra figlio destro e sinistro */
-    if (H->buff[childL] > H->buff[best])
+    /* prendo sempre il min tra figlio destro e sinistro */
+    if (H->buff[childL] < H->buff[best])
       best = childL;
 
-    if (childR != -1 && H->buff[childR] > H->buff[best])
+    if (childR != -1 && H->buff[childR] < H->buff[best])
       best = childR;
 
     /* scambio node con swap */
@@ -222,7 +222,7 @@ void maxHeapifyDOWN(Heap *H, int node) {
   }
 }
 
-int heapRemoveMax(Heap *H) {
+int heapRemoveMin(Heap *H) {
   if (H->size <= 0)
     throw std::runtime_error(
         "error function `heapRemoveMax(Heap *H)`: l'heap è vuoto");
@@ -232,7 +232,7 @@ int heapRemoveMax(Heap *H) {
   H->buff[0] = H->buff[H->size - 1];
   H->size--;
 
-  maxHeapifyDOWN(H, 0);
+  minHeapifyDOWN(H, 0);
   return 0;
 }
 
