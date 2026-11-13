@@ -4,6 +4,8 @@
 */
 
 #include <cmath>
+#include <cstdlib>
+#include <ctime>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -19,6 +21,9 @@ struct node {
   int val;
   float d;
   node *pi;
+  /* indica la posizione del vertice all'interno dell'heap
+   * nel caso in cui `heap_pos = -1` significa che il nodo
+   * è già stato estratto e quindi appartiene a S */
   int heap_pos;
 };
 
@@ -61,6 +66,8 @@ node *createVertex(void) {
   for (int i = 0; i < G.size; ++i) {
     vertex[i].index = i;
     vertex[i].val = 2 * i;
+    vertex[i].d = 0;
+    vertex[i].heap_pos = -1;
   }
 
   return vertex;
@@ -100,6 +107,7 @@ void linkVertexWithSuccessor(int v) {
 
   adjacent->vertex = &G.V[(v + 1) % G.size];
   adjacent->next = G.E[v].head;
+  adjacent->weight = 1 + rand() % 10;
 
   G.E[v].head = adjacent;
 }
@@ -148,6 +156,9 @@ void heapSwap(Heap *H, int i, int j) {
   int tmp = H->buff[i];
   H->buff[i] = H->buff[j];
   H->buff[j] = tmp;
+
+  G.V[H->buff[i]].heap_pos = i;
+  G.V[H->buff[j]].heap_pos = j;
 }
 
 /* controlla se il nodo in posizione `n` è un nodo interno o meno
@@ -155,14 +166,14 @@ void heapSwap(Heap *H, int i, int j) {
 bool isLeaf(const Heap &H, int n) { return (childLeftIdx(H, n) == -1); }
 
 /* devo manterene la proprietà dell'HEAP quindi controllo
- * che il padre sia più grande del figlio, altrimenti li
+ * che il padre sia più piccolo del figlio, altrimenti li
  * scambio fino a quando non arrivo alla root */
 void minHeapifyUP(Heap *H, int node) {
   while (node != 0) {
     int parent = parentIdx(*H, node);
 
-    /* il padre è maggiore del figlio */
-    if (H->buff[parent] <= H->buff[node])
+    /* il padre è minore del figlio */
+    if (G.V[H->buff[parent]].d <= G.V[H->buff[node]].d)
       return;
 
     heapSwap(H, parent, node);
@@ -172,6 +183,8 @@ void minHeapifyUP(Heap *H, int node) {
 }
 
 void heapInsert(Heap *H, int elem) {
+  /* questo controllo in realtà non sa esattamente di quanto sia la
+   * dimensione del array H->buff */
   if (H->size >= HEAP_MAX_SIZE)
     throw std::runtime_error(
         "error function `heapInsert(Heap *H, int elem)`: l'heap è pieno");
@@ -180,22 +193,21 @@ void heapInsert(Heap *H, int elem) {
   H->size++;
 
   H->buff[i] = elem;
+  G.V[H->buff[i]].heap_pos = i;
 
   minHeapifyUP(H, i);
 }
 
-void decreaseKey(Heap *H, int node, int key) {
-  if (node < 0 || node >= H->size)
-    throw std::runtime_error("error function `increaseKey(Heap *H, int nodo, "
-                             "int key)`: index node outofbound");
+/* la `d` del vertice `v` è appena diminuita (int relax):
+ * lo faccio risalire nell'HEAP fino alla posizione corretta */
+void decreaseKey(Heap *H, int v) {
+  int pos = G.V[v].heap_pos;
 
-  if (H->buff[node] < key)
-    throw std::runtime_error("error function `increaseKey(Heap *H, int nodo, "
-                             "int key)`: la chiave non è più grande");
+  if (pos < 0 || pos >= H->size)
+    throw std::runtime_error("error function `decreaseKey(Heap *H, int v)`: il "
+                             "vertice non è nell'heap");
 
-  H->buff[node] = key;
-
-  minHeapifyUP(H, node);
+  minHeapifyUP(H, pos);
 }
 
 /* devo manterene la proprietà dell'HEAP quindi controllo
@@ -210,11 +222,14 @@ void minHeapifyDOWN(Heap *H, int node) {
     int childR = childRightIdx(*H, node);
 
     /* prendo sempre il min tra figlio destro e sinistro */
-    if (H->buff[childL] < H->buff[best])
+    if (G.V[H->buff[childL]].d < G.V[H->buff[best]].d)
       best = childL;
 
-    if (childR != -1 && H->buff[childR] < H->buff[best])
+    if (childR != -1 && G.V[H->buff[childR]].d < G.V[H->buff[best]].d)
       best = childR;
+
+    if (best == node)
+      return;
 
     /* scambio node con swap */
     heapSwap(H, node, best);
@@ -225,15 +240,35 @@ void minHeapifyDOWN(Heap *H, int node) {
 int heapRemoveMin(Heap *H) {
   if (H->size <= 0)
     throw std::runtime_error(
-        "error function `heapRemoveMax(Heap *H)`: l'heap è vuoto");
+        "error function `heapRemoveMin(Heap *H)`: l'heap è vuoto");
 
   /* metto la foglia più a destra al posto di root e
    * decremento la dimensione dell'HEAP */
-  H->buff[0] = H->buff[H->size - 1];
+  int min = H->buff[0];
+  G.V[min].heap_pos = -1;
   H->size--;
 
-  minHeapifyDOWN(H, 0);
-  return 0;
+  /* nel caso in cui l'heap sia di un solo elemento rimetterei
+   * in cima lo stesso identico elemento */
+  if (H->size > 0) {
+    H->buff[0] = H->buff[H->size];
+    G.V[H->buff[0]].heap_pos = 0;
+    minHeapifyDOWN(H, 0);
+  }
+
+  return min;
+}
+
+Heap *createHeap(int size) {
+  Heap *H = new Heap;
+  H->buff = new int[size];
+  H->size = 0;
+  return H;
+}
+
+void deleteHeap(Heap *H) {
+  delete[] H->buff;
+  delete H;
 }
 
 ////////////////////////////////////////////////////
@@ -248,42 +283,44 @@ void initializeSingleSource(int s) {
   G.V[s].d = 0;
 }
 
-/* restituisce il peso dell'arco tra due vertici, nel caso in cui non
- * trovi l'arco restituisce un'eccezzione */
-float w(int u, int v) {
-  adjacent_node *adjacent = G.E[u].head;
-
-  while (adjacent != nullptr)
-    if (adjacent->vertex->index == G.V[v].index)
-      return adjacent->weight;
-
-  throw std::runtime_error("error function `float w(int u, int v)`: non ha "
-                           "trovato l'arco tra `u` e `v`");
-}
-
-void relax(int u, int v) {
-  if (G.V[v].d > G.V[u].d + w(u, v)) {
-    G.V[v].d = G.V[u].d + w(u, v);
+bool relax(int u, int v, float w) {
+  if (G.V[v].d > G.V[u].d + w) {
+    G.V[v].d = G.V[u].d + w;
     G.V[v].pi = &G.V[u];
+    return true;
   }
+  return false;
 }
 
 void shortestPath(int s) {
   initializeSingleSource(s);
 
-  /*
-   * S = 0
-   * Q = 0
-   */
+  Heap *Q = createHeap(G.size);
 
-  for (int i = 0; i < G.size; ++i) {
-    continue;
+  for (int i = 0; i < G.size; ++i)
+    heapInsert(Q, i);
+
+  while (Q->size != 0) {
+    int u = heapRemoveMin(Q);
+
+    adjacent_node *adjacent = G.E[u].head;
+    while (adjacent != nullptr) {
+      int v = adjacent->vertex->index;
+
+      if (relax(u, v, adjacent->weight))
+        decreaseKey(Q, v);
+
+      adjacent = adjacent->next;
+    }
   }
+
+  deleteHeap(Q);
 }
 
 ofstream output_graph;
 
 int main(int argc, char **argv) {
+  srand(time(nullptr));
   cout << "hello world!" << endl;
   return 0;
 }
