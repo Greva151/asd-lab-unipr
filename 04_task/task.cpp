@@ -5,8 +5,6 @@
 
 #include <cmath>
 #include <cstdlib>
-#include <ctime>
-#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
@@ -45,14 +43,16 @@ struct Graph {
 
 Graph G;
 
+#include "graph_dot.h"
+
 ////////////////////////////////////////////////////
 /// Definizione della struttura dati HEAP
 ////////////////////////////////////////////////////
 
-#define HEAP_MAX_SIZE 256
-
 struct Heap {
   int size;
+  /* indica la dimensione dell'array `buff` */
+  int capacity;
   int *buff;
 };
 
@@ -183,9 +183,7 @@ void minHeapifyUP(Heap *H, int node) {
 }
 
 void heapInsert(Heap *H, int elem) {
-  /* questo controllo in realtà non sa esattamente di quanto sia la
-   * dimensione del array H->buff */
-  if (H->size >= HEAP_MAX_SIZE)
+  if (H->size >= H->capacity)
     throw std::runtime_error(
         "error function `heapInsert(Heap *H, int elem)`: l'heap è pieno");
 
@@ -259,9 +257,10 @@ int heapRemoveMin(Heap *H) {
   return min;
 }
 
-Heap *createHeap(int size) {
+Heap *createHeap(int capacity) {
   Heap *H = new Heap;
-  H->buff = new int[size];
+  H->buff = new int[capacity];
+  H->capacity = capacity;
   H->size = 0;
   return H;
 }
@@ -272,7 +271,7 @@ void deleteHeap(Heap *H) {
 }
 
 ////////////////////////////////////////////////////
-/// Shortest path (Dijkstra)
+/// Shortest path (Dijkstra - Bellman-Ford)
 ////////////////////////////////////////////////////
 
 void initializeSingleSource(int s) {
@@ -292,13 +291,15 @@ bool relax(int u, int v, float w) {
   return false;
 }
 
-void shortestPath(int s) {
+void dijkstra(int s) {
   initializeSingleSource(s);
 
   Heap *Q = createHeap(G.size);
 
   for (int i = 0; i < G.size; ++i)
     heapInsert(Q, i);
+
+  graphPrint();
 
   while (Q->size != 0) {
     int u = heapRemoveMin(Q);
@@ -307,20 +308,150 @@ void shortestPath(int s) {
     while (adjacent != nullptr) {
       int v = adjacent->vertex->index;
 
-      if (relax(u, v, adjacent->weight))
+      /* i vertici già in S hanno distanza definitiva: li salto */
+      if (G.V[v].heap_pos != -1 && relax(u, v, adjacent->weight))
         decreaseKey(Q, v);
 
       adjacent = adjacent->next;
     }
+
+    graphPrint();
   }
 
   deleteHeap(Q);
 }
 
-ofstream output_graph;
+bool bellman_ford(int s) {
+  initializeSingleSource(s);
 
-int main(int argc, char **argv) {
-  srand(time(nullptr));
-  cout << "hello world!" << endl;
+  graphPrint();
+
+  for (int k = 0; k < G.size - 1; ++k) {
+    for (int i = 0; i < G.size; ++i) {
+      adjacent_node *adjacent = G.E[i].head;
+
+      while (adjacent != nullptr) {
+        int u = G.V[i].index;
+        int v = adjacent->vertex->index;
+        float w = adjacent->weight;
+
+        relax(u, v, w);
+
+        adjacent = adjacent->next;
+      }
+    }
+    graphPrint();
+  }
+
+  for (int i = 0; i < G.size; ++i) {
+    adjacent_node *adjacent = G.E[i].head;
+
+    while (adjacent != nullptr) {
+      int u = G.V[i].index;
+      int v = adjacent->vertex->index;
+      float w = adjacent->weight;
+
+      if (G.V[v].d > G.V[u].d + w)
+        return false;
+
+      adjacent = adjacent->next;
+    }
+  }
+
+  return true;
+}
+
+////////////////////////////////////////////////////
+/// MAIN (AI Generated Claude Opus 5.5 High)
+////////////////////////////////////////////////////
+
+int main(void) {
+  /* costruisce il grafo `G` con `n_nodi` nodi da una tabella di archi,
+   * ogni riga è { da, a, peso } */
+  auto buildGraph = [](int n_nodi, int archi[][3], int n_archi) {
+    G.size = n_nodi;
+    G.V = createVertex();
+    G.E = createEdge();
+
+    for (int i = 0; i < n_archi; ++i) {
+      int u = archi[i][0];
+
+      adjacent_node *adjacent = new adjacent_node;
+      adjacent->vertex = &G.V[archi[i][1]];
+      adjacent->weight = archi[i][2];
+      adjacent->next = G.E[u].head;
+      G.E[u].head = adjacent;
+    }
+  };
+
+  auto printDistances = [](void) {
+    for (int v = 0; v < G.size; ++v)
+      cout << "  nodo " << v << ": d = " << G.V[v].d << endl;
+  };
+
+  bool ok;
+
+  /* 1) pesi positivi: i cammini diretti non sono mai i migliori */
+  int archi_positivi[][3] = {
+      {0, 1, 10}, {0, 2, 3}, {2, 1, 4},  {1, 3, 2},
+      {2, 3, 8},  {3, 4, 5}, {2, 4, 20},
+  };
+  buildGraph(5, archi_positivi, 7);
+
+  dotOpen("dijkstra.dot");
+  dijkstra(0);
+  dotClose();
+
+  cout << "1) Dijkstra, pesi positivi (attese: 0 7 3 9 14)" << endl;
+  printDistances();
+
+  bellman_ford(0);
+  cout << "   Bellman-Ford sullo stesso grafo (attese: 0 7 3 9 14)" << endl;
+  printDistances();
+
+  deleteGraph();
+
+  /* 2) un arco negativo (2 -> 1), nessun ciclo negativo */
+  int archi_negativi[][3] = {
+      {0, 1, 4},
+      {0, 2, 5},
+      {2, 1, -3},
+      {1, 3, 2},
+  };
+  buildGraph(4, archi_negativi, 4);
+
+  dotOpen("bellman_ford_arco_negativo.dot");
+  ok = bellman_ford(0);
+  dotClose();
+
+  cout << endl << "2) Bellman-Ford, arco negativo (attese: 0 2 5 4)" << endl;
+  cout << "  ciclo negativo: " << (ok ? "no" : "si") << endl;
+  printDistances();
+
+  /* stesso grafo con Dijkstra: chiude il nodo 1 con d = 4 prima di
+   * scoprire il cammino 0 -> 2 -> 1 di costo 2, quindi sbaglia */
+  dijkstra(0);
+  cout << "  Dijkstra sullo stesso grafo (sbagliate: 0 4 5 6)" << endl;
+  printDistances();
+
+  deleteGraph();
+
+  /* 3) ciclo 1 -> 2 -> 3 -> 1 con archi tutti negativi */
+  int archi_ciclo[][3] = {
+      {0, 1, 1},
+      {1, 2, -1},
+      {2, 3, -2},
+      {3, 1, -3},
+  };
+  buildGraph(4, archi_ciclo, 4);
+
+  dotOpen("bellman_ford_ciclo_negativo.dot");
+  ok = bellman_ford(0);
+  dotClose();
+
+  cout << endl << "3) Bellman-Ford, ciclo negativo (atteso: si)" << endl;
+  cout << "  ciclo negativo: " << (ok ? "no" : "si") << endl;
+
+  deleteGraph();
   return 0;
 }
