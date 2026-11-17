@@ -3,12 +3,12 @@
     - Gregorio Maria Vallé - 375889
 */
 
-#include <cwchar>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <utility>
+
+#define NO_EDGES 0.0f
 
 using namespace std;
 
@@ -21,7 +21,7 @@ struct Graph {
   float **edges;
 };
 
-/* mi serve per ordinare gli archi in ordine monotono decrescente
+/* mi serve per ordinare gli archi in ordine monotono crescente
  * rispetto al peso*/
 struct Edge {
   int u;
@@ -53,7 +53,7 @@ Node *makeSet(int value) {
   return node;
 }
 
-/* è un metodo a doppio passagggio: durante la ricorsione,
+/* è un metodo a doppio passaggio: durante la ricorsione,
  * effettua un passaggio lungo il percorso di ricerca per
  * trovare la radice e, quando la ricorsione termina, effettua
  * un secondo passaggio lungo il percorso di ricerca per aggiornare
@@ -89,12 +89,12 @@ void unionSets(Node *x, Node *y) { link(findSet(x), findSet(y)); }
 ////////////////////////////////////////////////////
 
 float **createAdjacencyMatrix(int n) {
-  float **matrix = new float *[n + 1];
+  float **matrix = new float *[n];
 
   for (int i = 0; i < n; ++i) {
     matrix[i] = new float[n + 1];
     for (int j = 0; j <= n; ++j)
-      matrix[i][j] = 0.0f;
+      matrix[i][j] = NO_EDGES;
   }
 
   return matrix;
@@ -114,18 +114,9 @@ void deleteAdjacencyMatrix(float **matrix, int n) {
  * archi di G.E */
 
 void swap(Edge *A, Edge *B) {
-  Edge tmp;
-  tmp.u = A->u;
-  tmp.v = A->v;
-  tmp.weight = A->weight;
-
-  A->u = B->u;
-  A->v = B->v;
-  A->weight = B->weight;
-
-  B->u = tmp.u;
-  B->v = tmp.v;
-  B->weight = tmp.weight;
+  Edge tmp = *A;
+  *A = *B;
+  *B = tmp;
 }
 
 int partition(Edge *A, int p, int r) {
@@ -135,10 +126,10 @@ int partition(Edge *A, int p, int r) {
   for (int j = p; j < r - 1; ++j)
     if (A[j].weight <= x) {
       ++i;
-      swap(A[i], A[j]);
+      swap(&A[i], &A[j]);
     }
 
-  swap(A[i + 1], A[r]);
+  swap(&A[i + 1], &A[r]);
 
   return i;
 }
@@ -155,11 +146,12 @@ void quickSort(Edge *A, int p, int r) {
 /// MST-Kruskal
 ////////////////////////////////////////////////////
 
-Graph *MSTKruskal(Graph G) {
+/* ricordarsi di deallocare il GRAPH restituito */
+Graph *MSTKruskal(const Graph &G) {
   Graph *mst = new Graph;
   Node **sets = new Node *[G.n];
   int nEdges = (G.n * G.n) / 2;
-  Edge *A = new Edge[nEdges];
+  Edge *edges = new Edge[nEdges];
 
   for (int i = 0; i < G.n; ++i)
     sets[i] = makeSet(i);
@@ -167,19 +159,19 @@ Graph *MSTKruskal(Graph G) {
   int y = 0;
   for (int q = G.n; q >= 0; --q)
     for (int i = G.n - q; i >= 0; --i) {
-      A[y].u = q;
-      A[y].v = i;
-      A[y].weight = G.edges[q][i];
+      edges[y].u = q;
+      edges[y].v = i;
+      edges[y].weight = G.edges[q][i];
       ++y;
     }
 
-  quickSort(A, 0, nEdges - 1);
+  quickSort(edges, 0, nEdges - 1);
 
   for (int i = 0; i < nEdges; i++) {
-    int u = A[i].u;
-    int v = A[i].v;
+    int u = edges[i].u;
+    int v = edges[i].v;
     if (findSet(sets[u]) != findSet(sets[v])) {
-      mst->edges[u][v] = A[i].weight;
+      mst->edges[u][v] = edges[i].weight;
       unionSets(sets[u], sets[v]);
     }
   }
@@ -188,31 +180,22 @@ Graph *MSTKruskal(Graph G) {
     delete sets[i];
   delete[] sets;
 
-  delete[] A;
+  delete[] edges;
 
   return mst;
 }
 
 ////////////////////////////////////////////////////
-/// MAIN
+/// lettura da file
 ////////////////////////////////////////////////////
 
-int main(void) {
-  const char *filename = "distanze_linea_aria_capoluoghi_con_id.csv";
-
+void loadGraph(const char *filename, Graph &G) {
   ifstream file(filename);
 
   if (!file) {
     cerr << "Error: apertura file" << endl;
-    return 1;
+    return;
   }
-
-  /* numero di capoluoghi */
-  const int N = 107;
-
-  Graph G;
-  G.n = 107;
-  G.edges = createAdjacencyMatrix(G.n);
 
   /* salta l'intestazione */
   string line;
@@ -224,7 +207,7 @@ int main(void) {
 
     int origine_id = 0;
     int destinazione_id = 0;
-    float km = 0.0f;
+    float km = NO_EDGES;
 
     getline(ss, field, ',');
     origine_id = stoi(field);
@@ -245,10 +228,23 @@ int main(void) {
     G.edges[origine_id][destinazione_id] = km;
     G.edges[destinazione_id][origine_id] = km;
   }
+}
+
+////////////////////////////////////////////////////
+/// MAIN
+////////////////////////////////////////////////////
+
+int main(void) {
+  const char *filename = "distanze_linea_aria_capoluoghi_con_id.csv";
+
+  Graph G;
+  /* numero di capoluoghi */
+  G.n = 107;
+  G.edges = createAdjacencyMatrix(G.n);
 
   cout << "Distanza 1 -> 2: " << G.edges[1][2] << "km" << endl;
 
-  deleteAdjacencyMatrix(G.edges, N);
+  deleteAdjacencyMatrix(G.edges, G.n);
 
   return 0;
 }
