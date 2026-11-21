@@ -92,8 +92,8 @@ float **createAdjacencyMatrix(int n) {
   float **matrix = new float *[n];
 
   for (int i = 0; i < n; ++i) {
-    matrix[i] = new float[n + 1];
-    for (int j = 0; j <= n; ++j)
+    matrix[i] = new float[n];
+    for (int j = 0; j < n; ++j)
       matrix[i][j] = NO_EDGES;
   }
 
@@ -120,25 +120,25 @@ void swap(Edge *A, Edge *B) {
 }
 
 int partition(Edge *A, int p, int r) {
-  float x = A[r].weight;
+  float pivot = A[r].weight;
   int i = p - 1;
 
-  for (int j = p; j < r - 1; ++j)
-    if (A[j].weight <= x) {
+  for (int j = p; j <= r - 1; ++j)
+    if (A[j].weight < pivot) {
       ++i;
       swap(&A[i], &A[j]);
     }
 
   swap(&A[i + 1], &A[r]);
 
-  return i;
+  return i + 1;
 }
 
 void quickSort(Edge *A, int p, int r) {
   if (p < r) {
     int q = partition(A, p, r);
     quickSort(A, p, q - 1);
-    quickSort(A, q - 1, r);
+    quickSort(A, q + 1, r);
   }
 }
 
@@ -152,6 +152,9 @@ Graph *MSTKruskal(const Graph &G) {
   Node **sets = new Node *[G.n];
   int nEdges = (G.n * G.n) / 2;
   Edge *edges = new Edge[nEdges];
+
+  mst->edges = createAdjacencyMatrix(G.n);
+  mst->n = G.n;
 
   for (int i = 0; i < G.n; ++i)
     sets[i] = makeSet(i);
