@@ -150,8 +150,10 @@ void quickSort(Edge *A, int p, int r) {
 Graph *MSTKruskal(const Graph &G) {
   Graph *mst = new Graph;
   Node **sets = new Node *[G.n];
-  int nEdges = (G.n * G.n) / 2;
-  Edge *edges = new Edge[nEdges];
+
+  /* al massimo n(n-1)/2 archi: le coppie con i < j */
+  int maxEdges = G.n * (G.n - 1) / 2;
+  Edge *edges = new Edge[maxEdges];
 
   mst->edges = createAdjacencyMatrix(G.n);
   mst->n = G.n;
@@ -159,23 +161,32 @@ Graph *MSTKruskal(const Graph &G) {
   for (int i = 0; i < G.n; ++i)
     sets[i] = makeSet(i);
 
-  int y = 0;
-  for (int q = G.n; q >= 0; --q)
-    for (int i = G.n - q; i >= 0; --i) {
-      edges[y].u = q;
-      edges[y].v = i;
-      edges[y].weight = G.edges[q][i];
-      ++y;
-    }
+  int nEdges = 0;
+  for (int i = 0; i < G.n; ++i)
+    for (int j = i + 1; j < G.n; ++j)
+      if (G.edges[i][j] != NO_EDGES) {
+        edges[nEdges].u = i;
+        edges[nEdges].v = j;
+        edges[nEdges].weight = G.edges[i][j];
+        ++nEdges;
+      }
 
   quickSort(edges, 0, nEdges - 1);
 
+  int counter_union = 0;
   for (int i = 0; i < nEdges; i++) {
     int u = edges[i].u;
     int v = edges[i].v;
     if (findSet(sets[u]) != findSet(sets[v])) {
+
+      /* la matrice deve rimanere simmetrica */
       mst->edges[u][v] = edges[i].weight;
+      mst->edges[v][u] = edges[i].weight;
+
       unionSets(sets[u], sets[v]);
+
+      /* un albero con n nodi ha sempre esattamente n - 1 archi */
+      if(++counter_union == G.n - 1) break;
     }
   }
 
@@ -228,10 +239,24 @@ void loadGraph(const char *filename, Graph &G) {
     getline(ss, field, ',');
     km = stof(field);
 
+    /* nel file gli id vanno da 1 a n, nella matrice da 0 a n - 1 */
+    --origine_id;
+    --destinazione_id;
+
+    if (origine_id < 0 || origine_id >= G.n || destinazione_id < 0
+        || destinazione_id >= G.n) {
+      cerr << "Error: id fuori intervallo nella riga: " << line << endl;
+      continue;
+    }
+
     G.edges[origine_id][destinazione_id] = km;
     G.edges[destinazione_id][origine_id] = km;
   }
 }
+
+/* stampa dei cluster e file dot: usa Graph, Edge, gli insiemi
+ * disgiunti e il quicksort, quindi va incluso dopo di loro */
+#include "kruskal_dot.h"
 
 ////////////////////////////////////////////////////
 /// MAIN
@@ -239,14 +264,25 @@ void loadGraph(const char *filename, Graph &G) {
 
 int main(void) {
   const char *filename = "distanze_linea_aria_capoluoghi_con_id.csv";
+  const int K = 3; /* numero di cluster da individuare */
 
   Graph G;
-  /* numero di capoluoghi */
-  G.n = 107;
+  G.n = 107; /* numero di capoluoghi */
   G.edges = createAdjacencyMatrix(G.n);
+  loadGraph(filename, G);
 
-  cout << "Distanza 1 -> 2: " << G.edges[1][2] << "km" << endl;
+  string *names = new string[G.n];
 
+  loadNames(filename, names, G.n);
+
+  Graph *mst = MSTKruskal(G);
+
+  printClusters(*mst, names, K);
+  dotClusters("mst.dot", *mst, names, K);
+
+  delete [] names;
+  deleteAdjacencyMatrix(mst->edges, mst->n);
+  delete mst;
   deleteAdjacencyMatrix(G.edges, G.n);
 
   return 0;
