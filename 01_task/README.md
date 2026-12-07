@@ -1,40 +1,40 @@
-# 01 · Ordinamento con minimizzazione degli accessi in memoria
+# 01 · Sorting with minimal memory reads
 
-Un algoritmo di ordinamento progettato per un dataset specifico (`data.csv`: 100 array da 1000 interi) con un obiettivo preciso: **ridurre il numero di letture da array** (`ct_read`). La lettura di una variabile costa 0, la lettura di un elemento di un array costa 1.
+A sorting algorithm designed for a specific dataset (`data.csv`: 100 arrays of 1000 integers) with one precise goal: **minimizing the number of array reads** (`ct_read`). Reading a variable costs 0, reading an array element costs 1.
 
-Vincoli del progetto: non usare gli algoritmi di ordinamento visti a lezione (fatta eccezione per la funzione di merge) e fare meglio del quicksort di riferimento.
+Project constraints: do not use the sorting algorithms covered in class (except for the merge function), and beat the reference quicksort.
 
 ## Idea
 
-L'algoritmo sfrutta la struttura dei dati invece di trattarli come generici:
+The algorithm exploits the structure of the data instead of treating it as generic input:
 
-1. **Divisione**: l'array viene diviso in due metà.
-2. **Ordinamento locale con Shell sort a gap fissi**:
-   - la metà sinistra, quasi ordinata, viene ordinata in modo **crescente** con gap `{5, 1}`;
-   - la metà destra, più disordinata, viene ordinata in modo **decrescente** con gap `{9, 4, 1}`.
-3. **Merge bitonico**: le due metà formano una sequenza bitonica, quindi si fondono leggendo dai due estremi (`i` dall'inizio, `j` dalla fine) e prendendo ogni volta il minore.
-4. **Niente copia finale**: invece di ricopiare il buffer di output nell'array originale, si scambiano i puntatori. Questo risparmia una scansione completa (~1000 letture).
+1. **Split**: the array is divided into two halves.
+2. **Local sorting with fixed-gap Shell sort**:
+   - the left half, which is almost sorted, is sorted in **ascending** order with gaps `{5, 1}`;
+   - the right half, which is noisier, is sorted in **descending** order with gaps `{9, 4, 1}`.
+3. **Bitonic merge**: the two halves form a bitonic sequence, so they are merged by reading from both ends (`i` from the start, `j` from the end) and always taking the smaller value.
+4. **No final copy**: instead of copying the output buffer back into the original array, the pointers are swapped. This saves a full scan (~1000 reads).
 
-Ogni valore letto viene tenuto in una variabile locale, così da non rileggere lo stesso elemento.
+Every value read is kept in a local variable, so the same element is never read twice.
 
-## Risultati
+## Results
 
-Letture per array da 1000 elementi, su 100 test:
+Reads per 1000-element array, over 100 tests:
 
-| Minimo | Media | Massimo |
+| Min | Average | Max |
 |---|---|---|
 | 10 269 | 10 505.5 | 10 854 |
 
-I gap sono tarati su questo dataset: su dati con un'altra distribuzione le prestazioni cambiano.
+The gaps are tuned for this dataset: performance changes on data with a different distribution.
 
-## Esecuzione
+## Running
 
 ```bash
 g++ -std=c++17 -O2 task.cpp -o task
-./task          # stampa le letture di ogni test e le statistiche finali
-./task -v       # stampa anche gli array prima e dopo l'ordinamento
+./task          # prints the reads of each test and the final statistics
+./task -v       # also prints the arrays before and after sorting
 ```
 
-`algo.cpp` raccoglie gli altri algoritmi provati durante lo sviluppo (heap sort, smooth sort, radix sort, k-way merge, ...).
+`algo.cpp` collects the other algorithms tried during development (heap sort, smooth sort, radix sort, k-way merge, ...).
 
-Autori: Stevan Music, Gregorio Maria Vallé.
+Authors: Stevan Music, Gregorio Maria Vallé.

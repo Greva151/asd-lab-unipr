@@ -1,31 +1,31 @@
-# 04 · Cammini minimi: Dijkstra con heap e Bellman-Ford
+# 04 · Shortest paths: Dijkstra with a heap and Bellman-Ford
 
-## Dijkstra con min-heap
+## Dijkstra with a min-heap
 
-L'estrazione del nodo a distanza minima, in origine una scansione lineare O(n), è stata sostituita da un **min-heap binario** scritto da zero. Il punto delicato è non confondere due indici diversi:
+Extracting the node with the minimum distance, originally an O(n) linear scan, has been replaced by a **binary min-heap** written from scratch. The tricky part is not mixing up two different indices:
 
-- l'**indice del nodo** nel grafo;
-- la **posizione** dello stesso nodo nell'array dell'heap.
+- the **index of the node** in the graph;
+- the **position** of that same node in the heap array.
 
-Ogni nodo tiene aggiornato il campo `heap_pos` a ogni scambio dentro l'heap. Così `decreaseKey` trova il nodo in O(1) e lo fa risalire in O(log n), e Dijkstra costa **O((V + E) log V)**. Se `heap_pos = -1`, il nodo è già stato estratto, cioè ha distanza definitiva.
+Every node keeps its `heap_pos` field up to date on each swap inside the heap. This way `decreaseKey` finds the node in O(1) and sifts it up in O(log n), and Dijkstra runs in **O((V + E) log V)**. If `heap_pos = -1`, the node has already been extracted, meaning its distance is final.
 
 ## Bellman-Ford
 
-Esegue V − 1 passate di rilassamento su tutti gli archi, poi una passata di controllo: se un arco si può ancora rilassare, nel grafo c'è un ciclo di peso negativo. Complessità **O(V · E)**.
+Runs V − 1 relaxation passes over all edges, then one check pass: if an edge can still be relaxed, the graph contains a negative-weight cycle. Complexity **O(V · E)**.
 
-## Esperimenti
+## Experiments
 
-Il `main` esegue tre esperimenti:
+`main` runs three experiments:
 
-| Grafo | Risultato |
+| Graph | Result |
 |---|---|
-| solo pesi positivi | Dijkstra e Bellman-Ford trovano le stesse distanze |
-| un arco negativo, nessun ciclo negativo | Bellman-Ford è corretto, Dijkstra sbaglia: chiude un nodo prima di scoprire il cammino più corto |
-| ciclo con archi tutti negativi | Bellman-Ford rileva il ciclo negativo |
+| positive weights only | Dijkstra and Bellman-Ford find the same distances |
+| one negative edge, no negative cycle | Bellman-Ford is correct, Dijkstra is wrong: it finalizes a node before finding the shorter path |
+| cycle of all-negative edges | Bellman-Ford detects the negative cycle |
 
-Ogni esecuzione produce un file `.dot` con un'istantanea del grafo a ogni passo: distanze correnti, nodi già estratti con il bordo spesso, archi dell'albero dei cammini minimi in blu.
+Each run produces a `.dot` file with a snapshot of the graph at every step: current distances, already extracted nodes with a thick border, shortest-path tree edges in blue.
 
-## Esecuzione
+## Running
 
 ```bash
 g++ -std=c++17 task.cpp -o task

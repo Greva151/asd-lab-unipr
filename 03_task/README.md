@@ -1,23 +1,23 @@
-# 03 · Ricerca di cammini con sequenza di valori
+# 03 · Value-sequence path search
 
-Ogni nodo di un grafo orientato (rappresentato con liste di adiacenza) contiene un valore intero. Data una sequenza di interi, il programma verifica se esiste un **cammino** i cui nodi contengono, nell'ordine, esattamente quella sequenza.
+Every node of a directed graph (stored as adjacency lists) holds an integer value. Given a sequence of integers, the program checks whether there is a **path** whose nodes contain exactly that sequence, in order.
 
-## Approccio
+## Approach
 
-- **Partenza**: si prova da ogni nodo il cui valore è uguale al primo elemento della sequenza.
-- **DFS con backtracking**: da un nodo si scende solo nei vicini che hanno il valore successivo della sequenza. Un ramo viene abbandonato appena un valore non corrisponde.
-- **Cammini semplici**: i nodi del cammino in costruzione sono marcati (GRAY), così lo stesso nodo non viene usato due volte. Tornando indietro la marcatura viene tolta, perché il nodo potrebbe servire in un altro cammino.
+- **Starting points**: the search starts from every node whose value equals the first element of the sequence.
+- **DFS with backtracking**: from a node, the search only moves to neighbors holding the next value of the sequence. A branch is dropped as soon as a value does not match.
+- **Simple paths**: the nodes of the path being built are marked (GRAY), so the same node is never used twice. When backtracking the mark is removed, because the node may be needed by another path.
 
-Il programma include anche la DFS di partenza con rilevamento dei cicli, visualizzata passo per passo in Graphviz (nodi grigi = in visita, neri = completati, arco evidenziato = arco attraversato).
+The program also includes the original DFS with cycle detection, visualized step by step in Graphviz (gray nodes = being visited, black = finished, highlighted edge = edge being traversed).
 
-## Esecuzione
+## Running
 
 ```bash
 g++ -std=c++17 task.cpp -o task
 ./task
 ```
 
-Il programma esegue la DFS (scrivendo `graph.dot`), alcuni test predefiniti e poi chiede una sequenza da tastiera:
+The program runs the DFS (writing `graph.dot`), a few built-in tests, and then reads a sequence from standard input:
 
 ```
 Lunghezza sequenza: 3
@@ -25,6 +25,6 @@ Inserisci la sequenza: 12 0 2
 Cammino presente: true
 ```
 
-Per vedere la visita: `dot graph.dot -Tpdf -o graph.pdf`.
+To see the visit: `dot graph.dot -Tpdf -o graph.pdf`.
 
-Il progetto estende il codice della visita DFS fornito a lezione.
+The project extends the DFS code provided during the course.

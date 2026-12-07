@@ -1,28 +1,28 @@
-# 02 · Algoritmi su alberi binari
+# 02 · Binary tree algorithms
 
-Cinque operazioni su un albero binario costruito con puntatori (`left`, `right`, `parent`):
+Five operations on a pointer-based binary tree (`left`, `right`, `parent`):
 
-| Operazione | Descrizione | Complessità |
+| Operation | Description | Complexity |
 |---|---|---|
-| `flip` | scambia sottoalbero sinistro e destro di ogni nodo | O(n) |
-| `depth` / `height` | profondità (in archi) e altezza di ogni nodo | O(n) per nodo |
-| `isBalanced` | per ogni nodo le altezze dei sottoalberi differiscono al più di 1; la visita si interrompe al primo sottoalbero sbilanciato | **O(n)** |
-| `isComplete` | assegna a ogni nodo l'indice che avrebbe in un array (figli `2i+1`, `2i+2`) e verifica che nessun indice superi il numero di nodi | O(n) |
-| `lowestCommonAncestor` | dati due valori, restituisce il nodo più profondo che li contiene entrambi nel suo sottoalbero | O(n²) nel caso peggiore |
+| `flip` | swaps the left and right subtrees of every node | O(n) |
+| `depth` / `height` | depth (in edges) and height of every node | O(n) per node |
+| `isBalanced` | for every node, the heights of its subtrees differ by at most 1; the visit stops at the first unbalanced subtree | **O(n)** |
+| `isComplete` | gives each node the index it would have in an array (children `2i+1`, `2i+2`) and checks that no index exceeds the number of nodes | O(n) |
+| `lowestCommonAncestor` | given two values, returns the deepest node that contains both in its subtree | O(n²) worst case |
 
-Per ogni operazione l'albero viene esportato in Graphviz e convertito in PDF (prima e dopo, nel caso del flip).
+For every operation the tree is exported to Graphviz and rendered to PDF (before and after, for the flip).
 
-## Esecuzione
+## Running
 
-Serve Graphviz (`dot`) per generare i PDF in `graph/`.
+Graphviz (`dot`) is needed to generate the PDFs in `graph/`.
 
 ```bash
 g++ -std=c++17 task.cpp -o task
 ./task -1    # flip
-./task -2    # profondità e altezza
-./task -3    # bilanciamento
-./task -4    # completezza
-./task -5    # lowest common ancestor su due nodi casuali
+./task -2    # depth and height
+./task -3    # balance check
+./task -4    # completeness check
+./task -5    # lowest common ancestor of two random nodes
 ```
 
-Le opzioni si possono combinare, ad esempio `./task -1 -3 -5`.
+Options can be combined, for example `./task -1 -3 -5`.

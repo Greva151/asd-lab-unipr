@@ -1,14 +1,14 @@
-# 05 · Clustering gerarchico dei capoluoghi italiani
+# 05 · Hierarchical clustering of Italian provincial capitals
 
-A partire dalle distanze in linea d'aria tra i 107 capoluoghi di provincia italiani (grafo completo, 5671 archi), il programma costruisce il **Minimum Spanning Tree con l'algoritmo di Kruskal** e lo usa per il clustering gerarchico.
+Starting from the straight-line distances between the 107 Italian provincial capitals (a complete graph with 5671 edges), the program builds the **Minimum Spanning Tree with Kruskal's algorithm** and uses it for hierarchical clustering.
 
-## Approccio
+## Approach
 
-- **Kruskal**: ordina gli archi per peso (quicksort) e li aggiunge in ordine crescente, scartando quelli che chiuderebbero un ciclo.
-- **Union-find**: gli insiemi disgiunti usano *union by rank* e *path compression*, quindi ogni operazione costa in pratica tempo costante (α(n) ammortizzato).
-- **Clustering**: Kruskal aggiunge gli archi dal più corto al più lungo, quindi gli **ultimi archi aggiunti** sono quelli che collegano i gruppi di città più lontani tra loro. Togliendo gli ultimi K − 1 archi, l'albero si spezza in K cluster.
+- **Kruskal**: sorts the edges by weight (quicksort) and adds them in increasing order, skipping those that would close a cycle.
+- **Union-find**: the disjoint sets use *union by rank* and *path compression*, so each operation takes practically constant time (α(n) amortized).
+- **Clustering**: Kruskal adds edges from shortest to longest, so the **last edges added** are the ones connecting the groups of cities that are farthest apart. Removing the last K − 1 edges splits the tree into K clusters.
 
-## Risultato (K = 3)
+## Result (K = 3)
 
 ```
 MST: 106 archi, lunghezza totale 5008.9 km
@@ -16,15 +16,17 @@ MST: 106 archi, lunghezza totale 5008.9 km
 Ultimi 2 archi aggiunti (dal più lungo):
   Grosseto - Nuoro: 309.5 km
   Cosenza - Potenza: 154 km
-
-Cluster 1 (14 città): Sicilia e Calabria
-Cluster 2 (88 città): penisola
-Cluster 3 (5 città):  Sardegna
 ```
 
-Lo spanning tree viene esportato in `mst.dot`: ogni città è colorata in base al suo cluster e gli archi tagliati sono rossi e tratteggiati.
+| Cluster | Cities | Area |
+|---|---|---|
+| 1 | 14 | Sicily and Calabria |
+| 2 | 88 | mainland Italy |
+| 3 | 5 | Sardinia |
 
-## Esecuzione
+The spanning tree is exported to `mst.dot`: each city is colored by cluster, and the cut edges are red and dashed.
+
+## Running
 
 ```bash
 g++ -std=c++17 task.cpp -o task
