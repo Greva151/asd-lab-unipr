@@ -1,161 +1,36 @@
-# 📚 Laboratorio di Algoritmi e Strutture Dati  
-Università di Parma – A.A. 2025/2026  
-Secondo anno – Laurea Triennale in Informatica  
+# Algorithms and Data Structures Laboratory
 
----
+Sei progetti in C++ sviluppati per il Laboratorio di Algoritmi e Strutture Dati (Laurea Triennale in Informatica, Università di Parma, A.A. 2025/2026).
 
-## 🧠 Descrizione del corso
+Le strutture dati (heap, union-find, liste di adiacenza, vettori dinamici, tabelle di programmazione dinamica) sono implementate da zero, senza container della STL. Le visualizzazioni sono generate in formato [Graphviz](https://graphviz.org/) (`.dot`).
 
-Questo repository contiene le soluzioni ai task dell’esame di **Laboratorio di Algoritmi e Strutture Dati**.
+## Progetti
 
-L’esame è fortemente pratico e consiste nello sviluppo di vari problemi algoritmici, con particolare attenzione a:
-- progettazione di algoritmi
-- analisi della complessità
-- implementazione manuale di strutture dati
+| # | Progetto | Argomenti |
+|---|---|---|
+| 01 | [Ordinamento con minimizzazione degli accessi in memoria](01_task) | Shell sort adattivo, merge bitonico, analisi delle letture |
+| 02 | [Algoritmi su alberi binari](02_task) | flip, profondità/altezza, bilanciamento in O(n), completezza, Lowest Common Ancestor |
+| 03 | [Ricerca di cammini con sequenza di valori](03_task) | DFS, backtracking, rilevamento cicli |
+| 04 | [Cammini minimi: Dijkstra con heap e Bellman-Ford](04_task) | min-heap con `decrease_key` in O(log n), archi negativi, cicli negativi |
+| 05 | [Clustering gerarchico dei capoluoghi italiani](05_task) | MST di Kruskal, union-find con union by rank e path compression |
+| 06 | **[Diff strutturale di codice C++ con Needleman-Wunsch](06_task)** | automa a stati finiti (tokenizer), programmazione dinamica, funzione di score |
 
----
+Il progetto più completo è il **06**: confronta due versioni di un file C++ token per token, invece che riga per riga, e descrive le modifiche (rinomine, cambi di tipo, righe aggiunte o tolte) dando priorità alla struttura dei blocchi `{ }`. La cartella [`06_task/ricerca`](06_task/ricerca) raccoglie gli appunti di teoria scritti durante lo sviluppo.
 
-## 🕒 Informazioni sul corso
+## Compilazione
 
-- **Orario lezioni**  
-  - Mercoledì: 8:30 – 10:30  
-  - Giovedì: 8:30 – 10:30  
-
-- **Modalità**  
-  - Lezioni in presenza  
-  - Registrazioni disponibili su Teams (per 15 giorni)
-
-- **Ricevimento studenti**  
-  - Lunedì: 8:30 – 9:30 (su appuntamento via mail)
-
----
-
-## 📝 Modalità d’esame
-
-L’esame è composto da:
-
-### 📦 Consegne periodiche (~6)
-- Esercitazioni pratiche basate su problemi algoritmici
-- Estensioni delle prove viste a lezione
-- Possibilità di lavoro in gruppo (**max 3 persone**)
-
-⚠️ **Regole per il lavoro di gruppo**
-- Ogni membro deve conoscere *tutto* il progetto
-- I nomi dei componenti devono essere indicati nei file sorgente
-- Non sono accettate consegne identiche tra gruppi non dichiarati
-
----
-
-### 🗣️ Prova orale
-
-Accesso consentito solo se:
-- tutte le consegne sono state completate (entro 2 giorni prima dell’esame)
-
-L’orale prevede:
-- discussione delle soluzioni implementate
-- spiegazione delle scelte progettuali
-- analisi della complessità
-- collegamenti teorici (algoritmi, strutture dati, ecc.)
-
----
-
-## 📖 Materiale didattico
-
-- Libro di riferimento: **Cormen – Introduction to Algorithms**
-- Materiale aggiuntivo: fornito a lezione e su Elly
-
----
-
-## ⚙️ Regole di sviluppo
-
-### 🚫 Uso STL
-- **NON consentito**
-- Obiettivo: implementare manualmente strutture dati e algoritmi
-
----
-
-### 🤖 Uso di LLM (ChatGPT, ecc.)
-Consentito solo se:
-- si riporta il codice originale generato
-- si documentano **tutte le modifiche**
-- si spiega il significato del codice riga per riga
-
----
-
-### 🔁 Riutilizzo codice
-- È consigliato riutilizzare il codice visto a lezione
-- Se si riscrive da zero → bisogna saper spiegare tutto
-
----
-
-## 📂 Struttura della repository
+Ogni progetto è un singolo file e si compila con un compilatore C++17:
 
 ```bash
-.
-├── README.md
-├── consegna1/
-│   ├── consegna1.cpp
-│   ├── consegna1.txt
-│   └── README.md
-├── consegna2/
-│   └── ...
-├── consegna3/
-│   └── ...
-└── ...
+cd 06_task
+g++ -std=c++17 -Wall -Wextra -O2 task.cpp -o task
 ```
 
-Each folder will contain:
+Le istruzioni per eseguire ciascun progetto sono nel README della sua cartella. Per trasformare i file `.dot` in immagini serve Graphviz (`dot` / `neato`).
 
-- source code  
-- required output  
-- any additional explanations  
+## Autori
 
----
+- Gregorio Maria Vallé
+- Stevan Music (co-autore del progetto 01)
 
-## 📌 Tasks
-
-### 🔹 Assignment 1
-
-📁 [Go to assignment](./consegna1)
-
-**Objective:**  
-Develop a custom sorting algorithm optimized for a specific dataset (`data.csv`).
-
-**Constraints:**
-- DO NOT use sorting algorithms studied in class  
-  (exception: merge function)
-- Minimize RAM memory accesses  
-- Improve average performance over the baseline quicksort  
-
-**Data:**
-- 100 arrays with 1000 elements each  
-
-**Evaluation:**
-- number of memory accesses  
-- overall performance  
-
-**Required submission:**
-- `consegna1.cpp`  
-- `consegna1.txt` (program output)
-
-💡 **Note:**
-- variable access → cost 0  
-- array access → cost 1  
-
----
-
-## 🚀 Repository Goals
-
-- Organize all assignments  
-- Track improvements over time  
-- Prepare for the oral exam  
-- Document algorithmic choices  
-
----
-
-## ✍️ Author
-
-- Name: *Il Gabibbo*  
-- Degree: Computer Science – University of Parma  
-
----
+Alcune parti di supporto (stampa in formato `.dot`, alcuni `main` di prova) sono state generate con l'aiuto di un LLM e sono segnalate nei commenti del codice.

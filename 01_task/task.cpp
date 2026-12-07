@@ -166,7 +166,6 @@ int main(int argc, char **argv) {
         return 1;
 
     A = new int[max_dim]();
-    int *copy_A = A; 
     n = max_dim;
 
     ifstream input_data;
@@ -217,7 +216,9 @@ int main(int argc, char **argv) {
            ntests,
            read_min, (0.0 + read_avg) / ntests, read_max);
 
-    delete[] copy_A;
+    /* bitonic_sort sostituisce A con un nuovo array a ogni chiamata
+     * (e libera il vecchio), quindi va liberato l'ultimo A */
+    delete[] A;
 
     return 0;
 }

@@ -1,231 +1,40 @@
-# Bitonic-like Adaptive Sorting with Read Minimization
+# 01 · Ordinamento con minimizzazione degli accessi in memoria
 
-## 📌 Descrizione
+Un algoritmo di ordinamento progettato per un dataset specifico (`data.csv`: 100 array da 1000 interi) con un obiettivo preciso: **ridurre il numero di letture da array** (`ct_read`). La lettura di una variabile costa 0, la lettura di un elemento di un array costa 1.
 
-Questo progetto implementa un algoritmo di ordinamento ibrido ispirato al **bitonic sort**, ottimizzato per **minimizzare il numero di letture in memoria** (`ct_read`).
+Vincoli del progetto: non usare gli algoritmi di ordinamento visti a lezione (fatta eccezione per la funzione di merge) e fare meglio del quicksort di riferimento.
 
-L'algoritmo è progettato specificamente per dataset con struttura non uniforme (ad esempio:
-- prima metà quasi ordinata,
-- seconda metà più rumorosa).
+## Idea
 
-L'obiettivo principale non è la complessità asintotica classica, ma la **riduzione concreta delle operazioni di lettura RAM**.
+L'algoritmo sfrutta la struttura dei dati invece di trattarli come generici:
 
----
+1. **Divisione**: l'array viene diviso in due metà.
+2. **Ordinamento locale con Shell sort a gap fissi**:
+   - la metà sinistra, quasi ordinata, viene ordinata in modo **crescente** con gap `{5, 1}`;
+   - la metà destra, più disordinata, viene ordinata in modo **decrescente** con gap `{9, 4, 1}`.
+3. **Merge bitonico**: le due metà formano una sequenza bitonica, quindi si fondono leggendo dai due estremi (`i` dall'inizio, `j` dalla fine) e prendendo ogni volta il minore.
+4. **Niente copia finale**: invece di ricopiare il buffer di output nell'array originale, si scambiano i puntatori. Questo risparmia una scansione completa (~1000 letture).
 
-## ⚙️ Funzionamento generale
+Ogni valore letto viene tenuto in una variabile locale, così da non rileggere lo stesso elemento.
 
-Il programma:
+## Risultati
 
-1. Legge un array di interi da un file `data.csv`
-2. Applica un algoritmo di ordinamento custom (`bitonic_sort`)
-3. Conta il numero di letture effettuate (`ct_read`)
-4. Ripete il processo per più test
-5. Calcola statistiche (min, media, max letture)
+Letture per array da 1000 elementi, su 100 test:
 
----
+| Minimo | Media | Massimo |
+|---|---|---|
+| 10 269 | 10 505.5 | 10 854 |
 
-## 🧠 Idea dell'algoritmo
+I gap sono tarati su questo dataset: su dati con un'altra distribuzione le prestazioni cambiano.
 
-L'algoritmo segue tre fasi principali:
-
-### 1. Divisione dell'array
-L’array viene diviso in due metà:
-
-- **Sinistra** → ordinata in modo crescente
-- **Destra** → ordinata in modo decrescente
-
-```cpp
-int mid = n / 2;
-````
-
----
-
-### 2. Ordinamento locale (Shell Sort adattivo)
-
-#### 🔹 Metà sinistra (quasi ordinata)
-
-Usa gap piccoli:
-
-```cpp
-int gaps_micro_left[] = {5, 1};
-```
-
-Ottimizzato per:
-
-* pochi disallineamenti
-* minimo numero di letture
-
-#### 🔹 Metà destra (rumorosa)
-
-Usa gap più grandi:
-
-```cpp
-int gaps_micro_right[] = {9, 4, 1};
-```
-
-Serve a:
-
-* ridurre il disordine globale
-* limitare gli shift costosi
-
----
-
-### 3. Merge bidirezionale
-
-Le due metà vengono fuse in un array `out`:
-
-* si confronta:
-
-  * inizio della metà sinistra (`i`)
-  * fine della metà destra (`j`)
-* si prende sempre il minimo
-
-```cpp
-int i = 0;
-int j = n - 1;
-```
-
-👉 Questo funziona perché:
-
-* la metà sinistra è crescente
-* la metà destra è decrescente
-
----
-
-## 🚀 Ottimizzazione chiave
-
-### Eliminazione della copia finale
-
-Invece di copiare `out` in `a`:
-
-```cpp
-for (...) {
-    a[x] = out[x];
-}
-```
-
-si usa:
-
-```cpp
-int *old = a;
-a = out;
-delete[] old;
-```
-
-### ✅ Vantaggi:
-
-* elimina una scansione completa dell’array
-* risparmia ~1000 letture
-* migliora significativamente `ct_read`
-
----
-
-## 📊 Contatori
-
-Il programma misura:
-
-* `ct_read` → numero di letture da memoria (metrica principale)
-* `ct_swap` → (non utilizzato)
-* `ct_cmp` → (non utilizzato)
-
----
-
-## 📁 Input
-
-Il file `data.csv` deve contenere:
-
-```
-val1,val2,val3,...,val1000
-```
-
----
-
-## 🔁 Ciclo di test
-
-Il programma esegue:
-
-```cpp
-ntests = 100
-```
-
-Per ogni test:
-
-* legge i dati
-* ordina
-* misura le letture
-
----
-
-## 📈 Output
-
-Per ogni test:
-
-```
-Test X Y
-```
-
-Dove:
-
-* `X` = numero test
-* `Y` = numero letture (`ct_read`)
-
-Alla fine:
-
-```
-N test: 100, Min: ..., Med: ..., Max: ...
-```
-
----
-
-## 🧪 Verifica correttezza
-
-Dopo ogni ordinamento:
-
-```cpp
-is_ordered(A, n);
-```
-
-Controlla che l’array sia effettivamente ordinato.
-
----
-
-## ⚠️ Note importanti
-
-* L’algoritmo non è un vero bitonic sort classico
-* È una versione **ibrida e adattiva**
-* Ottimizzato per **dataset specifici**, non generici
-* Le performance dipendono fortemente dalla distribuzione dei dati
-
----
-
-## 💡 Possibili miglioramenti
-
-* Skip della prima metà se già ordinata
-* Scelta dinamica dei gap
-* Riduzione ulteriore delle letture nel merge
-* Uso di buffer riutilizzabili per evitare allocazioni ripetute
-
----
-
-## 🧠 Insight principale
-
-> Il modo migliore per ridurre le letture non è ottimizzare i cicli, ma **evitare lavoro inutile**.
-
----
-
-## 📚 Compilazione
+## Esecuzione
 
 ```bash
-g++ -Wall -Wextra  task.cpp -o sort
-./sort
+g++ -std=c++17 -O2 task.cpp -o task
+./task          # stampa le letture di ogni test e le statistiche finali
+./task -v       # stampa anche gli array prima e dopo l'ordinamento
 ```
 
----
+`algo.cpp` raccoglie gli altri algoritmi provati durante lo sviluppo (heap sort, smooth sort, radix sort, k-way merge, ...).
 
-## 👨‍💻 Autore
-
-Algoritmo progettato con focus su:
-
-* ottimizzazione hardware-aware
-* minimizzazione accessi memoria
-* adattamento ai dati reali
+Autori: Stevan Music, Gregorio Maria Vallé.
