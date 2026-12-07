@@ -27,4 +27,4 @@ Cammino presente: true
 
 Per vedere la visita: `dot graph.dot -Tpdf -o graph.pdf`.
 
-`prof_task.cpp` è il codice di partenza fornito a lezione.
+Il progetto estende il codice della visita DFS fornito a lezione.

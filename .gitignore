@@ -1,4 +1,10 @@
-#Executable cpp files
+# Eseguibili compilati
 **/*.out
+**/task
+**/*.o
+
+# Output generati dai programmi
 **/*.pdf
 **/*.dot
+02_task/dot/
+02_task/graph/
